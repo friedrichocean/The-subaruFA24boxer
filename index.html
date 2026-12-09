@@ -1,0 +1,3666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="The Subaru FA24 Boxer — 2.4L 水平对置四缸发动机的可交互 3D 拆解模型：透视、分步拆解、点火与爆缸诊断。">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="The Subaru FA24 Boxer">
+<meta property="og:description" content="2.4L 水平对置四缸 · 可交互 3D 拆解 / 透视 / 爆缸诊断">
+<meta property="og:type" content="website">
+<title>The Subaru FA24 Boxer — 交互拆解模型</title>
+<style>
+  :root{--bg:#07080a;--panel:rgba(16,18,22,.82);--panel-b:rgba(255,255,255,.09);--txt:#e8ecf2;--dim:#8b95a4;--orange:#ff6a2a;--blue:#3aa0ff;--green:#4ade80;--red:#ff4a2a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:"Inter","SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+  #loader{position:fixed;inset:0;background:#07080a;z-index:200;display:flex;align-items:center;justify-content:center;
+    transition:opacity .55s ease;flex-direction:column;gap:18px}
+  #loader.hide{opacity:0;pointer-events:none}
+  #loadbar{width:230px;height:1px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+  #loadbar i{display:block;height:100%;width:0%;background:var(--orange);transition:width .25s ease}
+  #loadtxt{font-size:10px;letter-spacing:.34em;color:#5d6674;text-transform:uppercase}
+  #topbar{position:fixed;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;z-index:40;pointer-events:none;background:linear-gradient(180deg,rgba(7,8,10,.92),rgba(7,8,10,0))}
+  .brand{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.24em;font-weight:600;color:#dfe6ef;pointer-events:auto}
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange)}
+  .brand small{font-weight:400;letter-spacing:.1em;color:#66707f;font-size:10px}
+  #tools{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+  #tools button{background:rgba(255,255,255,.045);border:1px solid var(--panel-b);color:#c3ccd8;
+    padding:6px 11px;border-radius:7px;font-size:11.5px;letter-spacing:.04em;cursor:pointer;transition:.16s;font-family:inherit;white-space:nowrap}
+  #tools button:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)}
+  #tools button.on{background:rgba(255,106,42,.16);border-color:rgba(255,106,42,.55);color:#ffb08a}
+  #tools button[data-act="ignite"]{font-weight:600;letter-spacing:.1em}
+  #tools button[data-act="ignite"].on{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.6);color:#7dffa8;box-shadow:0 0 14px rgba(74,222,128,.28)}
+  #dash{position:fixed;top:62px;right:14px;width:262px;z-index:35;background:var(--panel);border:1px solid var(--panel-b);border-radius:12px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:10px 11px 9px;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+  #rpmWrap{position:relative;height:64px}
+  #rpmCanvas{width:100%;height:64px;display:block}
+  #rpmNum{position:absolute;left:0;bottom:2px;font:600 19px/1 "SF Mono",ui-monospace,Menlo,monospace;color:#fff;letter-spacing:-.02em}
+  #rpmNum span{font-size:9px;color:var(--dim);letter-spacing:.14em;margin-left:3px;font-weight:400}
+  #shiftLights{display:flex;gap:3px;position:absolute;right:0;bottom:6px}
+  #shiftLights i{width:9px;height:4px;border-radius:2px;background:#242a33;transition:.1s}
+  #shiftLights i.on{background:#4ade80;box-shadow:0 0 7px #4ade80}
+  #shiftLights i.on.red{background:#ff3b30;box-shadow:0 0 8px #ff3b30}
+  #powerRow{margin-top:7px;display:flex;gap:10px;font:400 10.5px/1.5 ui-monospace,monospace;color:var(--dim)}
+  #powerRow b{color:#e9eef5;font-weight:600;font-size:12px}
+  #curveCanvas{width:100%;height:52px;display:block;margin-top:5px}
+  #cylCanvas{width:100%;height:46px;display:block;margin-top:3px}
+  #firing{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:6px}
+  #firing div{font:500 9.5px/1 ui-monospace,monospace;color:#5c6573;text-align:center;padding:3px 0;border-radius:3px;
+    border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);transition:.08s}
+  #firing div.next{color:#9fd0ff;border-color:rgba(58,160,255,.5);background:rgba(58,160,255,.12)}
+  #firing div.fire{color:#ffb08a;border-color:rgba(255,106,42,.85);background:rgba(255,106,42,.28);box-shadow:0 0 12px rgba(255,106,42,.45)}
+  #infoCard{position:fixed;right:14px;top:50%;transform:translateY(-50%) translateX(24px);width:270px;z-index:36;
+    background:var(--panel);border:1px solid var(--panel-b);border-radius:12px;padding:14px 15px;backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;box-shadow:0 18px 48px rgba(0,0,0,.6)}
+  #infoCard.show{opacity:1;transform:translateY(-50%) translateX(0);pointer-events:auto}
+  #infoCard h3{margin:0 0 2px;font-size:14px;font-weight:600;letter-spacing:.02em}
+  #infoCard .en{font-size:10px;color:#6c7686;letter-spacing:.16em;text-transform:uppercase;margin-bottom:9px}
+  #infoCard .sys{display:inline-block;font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid rgba(255,106,42,.4);color:#ffa87f;margin-bottom:9px;letter-spacing:.06em}
+  #infoCard .spec{font:400 11px/1.7 ui-monospace,monospace;color:#a8b3c2;border-top:1px solid rgba(255,255,255,.07);padding-top:8px;margin-top:2px}
+  #infoCard .spec b{color:#ffb08a;font-weight:500}
+  #infoCard .desc{font-size:11.5px;line-height:1.65;color:#8e99a8;margin-top:8px}
+  #leftCtl{position:fixed;left:14px;bottom:14px;z-index:35;width:250px;background:var(--panel);border:1px solid var(--panel-b);border-radius:12px;
+    padding:11px 12px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 48px rgba(0,0,0,.5);transition:opacity .25s ease}
+  #leftCtl .lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.14em;color:#6c7686;margin-bottom:5px;text-transform:uppercase}
+  #leftCtl .lbl b{color:var(--orange);font-weight:600;font-family:ui-monospace,monospace}
+  input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.13);outline:none;margin:0 0 9px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--orange);cursor:pointer;box-shadow:0 0 10px rgba(255,106,42,.65)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--orange);cursor:pointer}
+  #stepRow{display:flex;gap:5px;margin-top:2px}
+  #stepRow button{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--panel-b);color:#b9c3d0;border-radius:6px;padding:5px;font-size:11px;cursor:pointer;font-family:inherit;transition:.15s}
+  #stepRow button:hover{background:rgba(255,255,255,.11);color:#fff}
+  #stepName{font-size:10.5px;color:#7d8798;margin-top:7px;letter-spacing:.02em;min-height:14px}
+  #stepName b{color:var(--orange);font-weight:600}
+  #throttleBtn{position:relative;display:block;width:100%;margin-top:9px;padding:10px 0;border-radius:8px;background:rgba(255,106,42,.08);
+    border:1px solid rgba(255,106,42,.45);color:#ffb08a;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.12em;cursor:pointer;
+    overflow:hidden;transition:border-color .15s,color .15s,box-shadow .15s;user-select:none;-webkit-user-select:none;touch-action:none;outline:none}
+  #throttleBtn::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--fill,0%);background:linear-gradient(90deg,rgba(255,106,42,.72),rgba(255,140,70,.32));transition:width .07s linear;pointer-events:none}
+  #throttleBtn span{position:relative;z-index:1;display:block}
+  #throttleBtn:hover{border-color:rgba(255,106,42,.75);color:#ffc4a5}
+  #throttleBtn.active{border-color:var(--orange);color:#fff;box-shadow:0 0 20px rgba(255,106,42,.55),inset 0 0 18px rgba(255,106,42,.28)}
+  #throttleBtn:disabled{opacity:.4;cursor:not-allowed}
+  #throttleBtn small{display:block;font-size:9px;font-weight:400;letter-spacing:.16em;color:rgba(255,176,138,.6);margin-top:2px}
+  #legend{position:fixed;left:14px;top:62px;z-index:35;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--panel-b);
+    border-radius:10px;padding:9px 11px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translateX(-14px);
+    transition:.25s;pointer-events:none;max-width:190px}
+  #legend.show{opacity:1;transform:none;pointer-events:auto}
+  #legend div{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#9aa5b4;letter-spacing:.03em}
+  #legend i{width:8px;height:8px;border-radius:2px;flex:none}
+  #tourCard{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);width:min(560px,88vw);z-index:38;
+    background:rgba(14,16,20,.9);border:1px solid rgba(255,255,255,.11);border-radius:14px;padding:16px 20px;backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:.3s;box-shadow:0 24px 64px rgba(0,0,0,.7)}
+  #tourCard.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  #tourCard .hdr{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  #tourCard .num{font:600 11px/1 ui-monospace,monospace;color:var(--orange);letter-spacing:.1em}
+  #tourCard h4{margin:0;font-size:14px;font-weight:600;letter-spacing:.03em}
+  #tourCard p{margin:0 0 12px;font-size:12px;line-height:1.7;color:#94a0b0}
+  #tourCard .foot{display:flex;align-items:center;justify-content:space-between}
+  #tourDots{display:flex;gap:5px}
+  #tourDots i{width:6px;height:6px;border-radius:50%;background:#333b46;transition:.2s}
+  #tourDots i.on{background:var(--orange);box-shadow:0 0 8px var(--orange);width:16px;border-radius:3px}
+  #tourCard .btns{display:flex;gap:6px}
+  #tourCard .btns button{background:rgba(255,255,255,.06);border:1px solid var(--panel-b);color:#c3ccd8;border-radius:7px;padding:6px 13px;font-size:11.5px;cursor:pointer;font-family:inherit;transition:.15s}
+
+  #blowupCard{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(22px);width:min(660px,92vw);z-index:45;
+    background:linear-gradient(180deg,rgba(26,18,15,.96),rgba(14,12,14,.96));
+    border:1px solid rgba(255,90,50,.38);border-radius:14px;padding:16px 22px 14px;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:0;pointer-events:none;
+    transition:.35s cubic-bezier(.22,1,.36,1);box-shadow:0 24px 80px rgba(0,0,0,.8),0 0 50px rgba(255,60,20,.14)}
+  #blowupCard.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  #blowupCard .bm-badge{display:inline-flex;align-items:center;gap:7px;font:600 10px/1 ui-monospace,monospace;letter-spacing:.18em;
+    color:#ffb08a;background:rgba(255,70,30,.14);border:1px solid rgba(255,80,40,.5);padding:4px 9px;border-radius:5px;margin-bottom:10px}
+  #blowupCard .bm-badge .pulse{width:6px;height:6px;border-radius:50%;background:#ff4a2a;box-shadow:0 0 10px #ff4a2a;animation:bmPulse 1.1s infinite}
+  @keyframes bmPulse{0%,100%{opacity:1}50%{opacity:.35}}
+  #blowupCard .hdr{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  #blowupCard .num{font:600 11px/1 ui-monospace,monospace;color:var(--red);letter-spacing:.1em}
+  #blowupCard h4{margin:0;font-size:16px;font-weight:600;letter-spacing:.02em;color:#fff}
+  #blowupCard p{margin:0 0 13px;font-size:13px;line-height:1.75;color:#b0a8a3}
+  #blowupCard .foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #btDots{display:flex;gap:5px;flex:none}
+  #btDots i{width:6px;height:6px;border-radius:50%;background:#3a2e28;transition:.2s}
+  #btDots i.on{background:var(--red);box-shadow:0 0 8px var(--red);width:16px;border-radius:3px}
+  #blowupCard .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  #blowupCard .btns button{font-family:inherit;font-size:11.5px;font-weight:600;letter-spacing:.06em;padding:7px 14px;border-radius:7px;cursor:pointer;transition:.16s;border:1px solid transparent;white-space:nowrap}
+  #btPrev,#btNext{background:rgba(255,255,255,.06);color:#c3ccd8;border-color:rgba(255,255,255,.12)}
+  #btPrev:hover,#btNext:hover{background:rgba(255,255,255,.13);color:#fff}
+  #btRestore{background:linear-gradient(180deg,#ff7a3a,#ff5a20);color:#1a0a04;border-color:#ff8a50}
+  #btRestore:hover{filter:brightness(1.1);box-shadow:0 6px 22px rgba(255,90,40,.5)}
+
+  #backBtn{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:37;background:rgba(255,106,42,.16);
+    border:1px solid rgba(255,106,42,.55);color:#ffb08a;padding:7px 16px;border-radius:8px;font-size:11.5px;cursor:pointer;opacity:0;
+    pointer-events:none;transition:.25s;letter-spacing:.06em;backdrop-filter:blur(12px);font-family:inherit}
+  #backBtn.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);z-index:120;background:rgba(18,20,25,.95);
+    border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:11px 20px;font-size:12.5px;color:#dfe6ef;letter-spacing:.04em;
+    opacity:0;pointer-events:none;transition:.22s;box-shadow:0 16px 44px rgba(0,0,0,.7)}
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  @media (max-width:900px){
+    #dash{width:190px;top:auto;bottom:14px;right:10px;padding:8px;border-radius:10px}
+    #rpmWrap{height:48px}#rpmCanvas{height:48px}#rpmNum{font-size:15px}
+    #curveCanvas{height:38px}#cylCanvas{display:none}
+    #firing{grid-template-columns:repeat(4,1fr);gap:2px}
+    #leftCtl{width:calc(100vw - 220px);max-width:230px;bottom:10px;left:10px;padding:9px 10px}
+    #legend{flex-direction:row;max-width:none;left:10px;top:auto;bottom:206px;overflow-x:auto;white-space:nowrap;padding:7px 9px;gap:11px}
+    #infoCard{width:calc(100vw - 24px);right:12px;top:auto;bottom:206px;transform:translateY(14px)}
+    #infoCard.show{transform:translateY(0)}
+    #tourCard{bottom:12px;padding:13px 15px}#tourCard p{font-size:11.5px;line-height:1.6}
+    #blowupCard{bottom:12px;padding:13px 15px;width:calc(100vw - 24px)}
+    #blowupCard h4{font-size:14px}#blowupCard p{font-size:12px;line-height:1.65}
+    #blowupCard .foot{flex-direction:column;align-items:stretch;gap:9px}
+    #btDots{justify-content:center}#blowupCard .btns{justify-content:center}
+    #tools button{padding:5px 8px;font-size:10.5px}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="loader">
+  <div id="loadbar"><i></i></div>
+  <div id="loadtxt">FA24 Boxer · Assembling</div>
+</div>
+
+<header id="topbar">
+  <div class="brand"><span class="dot"></span>FA24 · 2.4L <small>BOXER DOHC 16V</small></div>
+  <div id="tools">
+    <button data-act="ignite">点火</button>
+    <button data-act="explode">拆解演示</button>
+    <button data-act="step">分步拆解</button>
+    <button data-act="xray" class="on">透视</button>
+    <button data-act="color">系统着色</button>
+    <button data-act="tour">导览</button>
+    <button data-act="sound">声音</button>
+    <button data-act="share">分享</button>
+  </div>
+</header>
+
+<button id="backBtn">← 返回整机</button>
+<div id="legend"></div>
+
+<div id="dash">
+  <div id="rpmWrap">
+    <canvas id="rpmCanvas"></canvas>
+    <div id="rpmNum">0<span>RPM</span></div>
+    <div id="shiftLights"></div>
+  </div>
+  <div id="powerRow">
+    <div>功率 <b id="pwrVal">0</b> kW</div>
+    <div>扭矩 <b id="trqVal">0</b> N·m</div>
+    <div>节气 <b id="thrVal">0</b> %</div>
+  </div>
+  <canvas id="curveCanvas"></canvas>
+  <canvas id="cylCanvas"></canvas>
+  <div id="firing"></div>
+</div>
+
+<div id="infoCard">
+  <h3 id="icName">—</h3>
+  <div class="en" id="icEn"></div>
+  <div class="sys" id="icSys"></div>
+  <div class="spec" id="icSpec"></div>
+  <div class="desc" id="icDesc"></div>
+</div>
+
+<div id="leftCtl">
+  <div class="lbl"><span>拆解</span><b id="expVal">0%</b></div>
+  <input id="expSlider" type="range" min="0" max="100" value="0">
+  <div class="lbl"><span>节气门</span><b id="thrVal2">0%</b></div>
+  <input id="thrSlider" type="range" min="0" max="100" value="0">
+  <div id="stepRow">
+    <button id="prevStep">◀ 上一步</button>
+    <button id="nextStep">下一步 ▶</button>
+  </div>
+  <div id="stepName">分步拆解：<b>未启用</b></div>
+  <button id="throttleBtn"><span>按住加速 · 油门<small>W / 松开回怠速</small></span></button>
+</div>
+
+<div id="tourCard">
+  <div class="hdr"><span class="num" id="tourNum">01 / 07</span><h4 id="tourTitle"></h4></div>
+  <p id="tourDesc"></p>
+  <div class="foot">
+    <div id="tourDots"></div>
+    <div class="btns">
+      <button id="tourPrev">上一步</button>
+      <button id="tourNext">下一步</button>
+    </div>
+  </div>
+</div>
+
+<div id="blowupCard">
+  <div class="bm-badge"><span class="pulse"></span>POST-MORTEM · 爆缸诊断</div>
+  <div class="hdr"><span class="num" id="btNum">01 / 06</span><h4 id="btTitle"></h4></div>
+  <p id="btDesc"></p>
+  <div class="foot">
+    <div id="btDots"></div>
+    <div class="btns">
+      <button id="btPrev">上一步</button>
+      <button id="btNext">下一步</button>
+      <button id="btRestore">复原引擎</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.161.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.161.0/examples/jsm/"}}</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ═══════ 设备检测 ═══════ */
+const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || innerWidth < 900;
+const PR = Math.min(devicePixelRatio, isMobile ? 1.25 : 2);
+const SEG_MID = isMobile ? 24 : 36;
+const SEG_HI = isMobile ? 32 : 48;
+
+/* ═══════ FA24 四缸常量 ═══════ */
+const DEG = Math.PI / 180;
+const BORE_R = 4.7, CRANK_R = 4.3, ROD = 12.9, PITCH = 11.3;
+const XS = [-5.65, 5.65];
+const MAIN_XS = [-11.3, 0, 11.3];
+const IGN_ORDER = [1, 3, 2, 4];
+const IGN_ANGLE = { 1: 0, 3: 180, 2: 360, 4: 540 };
+
+const PIN_TO_TOP = 2.6, SKIRT_LEN = 2.2;
+const CYL_Z_INNER = 5.5, CYL_Z_OUTER = 20.5;
+const CYL_LEN = CYL_Z_OUTER - CYL_Z_INNER;
+const CYL_Z_CENTER = (CYL_Z_INNER + CYL_Z_OUTER) / 2;
+const HEAD_Z_INNER = 20.5, HEAD_Z_OUTER = 27, HEAD_Z_CENTER = 23.75;
+const CAM_Z = 28.4, VALVE_SEAT_Z = 20.9, VALVE_LIFT_MAX = 0.7;
+const IDLE = 800, REDLINE = 7200, MAXRPM = 7500;
+const BLOWUP_TIME = 17;
+const BROKEN_CYL = 2, BROKEN_SIDE = 1;
+
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+function nextCylinder(crankDeg) {
+  const cyc = ((crankDeg % 720) + 720) % 720;
+  return IGN_ORDER[Math.floor(cyc / 180) % 4];
+}
+function cylAngle(cyl) { return IGN_ANGLE[cyl]; }
+/* 缸号约定：1&3 左列、2&4 右列，1-3 / 2-4 沿曲轴前后排列（共用同一曲拐）
+   → 对置活塞同相（相隔 360°），同列两缸相差 180° */
+const cylBank = cyl => (cyl % 2 === 0) ? 1 : -1;
+const cylIndex = cyl => (cyl - 1) >> 1;
+const cylX = cyl => XS[cylIndex(cyl)];
+const cylOf = (side, i) => i * 2 + 1 + (side > 0 ? 1 : 0);
+
+/* ═══════ 程序化贴图 ═══════ */
+function makeTex(size, draw, srgb) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const g = cv.getContext('2d'); draw(g, size);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = isMobile ? 4 : 8; return t;
+}
+
+const TEX_CAST = makeTex(256, (g, s) => {
+  g.fillStyle = '#9ba1a9'; g.fillRect(0, 0, s, s);
+  const im = g.getImageData(0, 0, s, s), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() * 26 - 13) | 0; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(im, 0, 0);
+  for (let i = 0; i < 1500; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.05)';
+    g.beginPath(); g.arc(Math.random() * s, Math.random() * s, Math.random() * 1.6, 0, 6.283); g.fill();
+  }
+}, true);
+
+const TEX_CAST_BUMP = makeTex(128, (g, s) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, s, s);
+  const im = g.getImageData(0, 0, s, s), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() * 90 - 45) | 0; d[i] = 128+n; d[i+1] = 128+n; d[i+2] = 128+n; }
+  g.putImageData(im, 0, 0);
+}, false);
+
+const TEX_CAST_ROUGH = makeTex(256, (g, s) => {
+  g.fillStyle = '#7d7d7d'; g.fillRect(0, 0, s, s);
+  const im = g.getImageData(0, 0, s, s), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() * 55 - 27) | 0; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(im, 0, 0);
+}, false);
+
+const TEX_BRUSH = makeTex(256, (g, s) => {
+  g.fillStyle = '#c9ced6'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2500; i++) {
+    const y = Math.random() * s, x = Math.random() * s, w = 20 + Math.random() * 200;
+    g.strokeStyle = `rgba(255,255,255,${Math.random() * 0.09})`; g.lineWidth = Math.random() * 1.2 + 0.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke();
+  }
+}, true);
+
+const TEX_BRUSH_BUMP = makeTex(128, (g, s) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 1200; i++) {
+    const y = Math.random() * s, x = Math.random() * s, w = 20 + Math.random() * 120;
+    const v = 128 + (Math.random() * 70 - 35);
+    g.strokeStyle = `rgba(${v},${v},${v},0.5)`; g.lineWidth = Math.random() * 1.0 + 0.3;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke();
+  }
+}, false);
+
+const TEX_BRUSH_ROUGH = makeTex(256, (g, s) => {
+  g.fillStyle = '#565656'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2500; i++) {
+    const y = Math.random() * s, x = Math.random() * s, w = 20 + Math.random() * 200;
+    g.strokeStyle = `rgba(255,255,255,${Math.random() * 0.14})`; g.lineWidth = Math.random() * 1.2 + 0.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke();
+  }
+}, false);
+
+const TEX_HONE = makeTex(256, (g, s) => {
+  g.fillStyle = '#a9b0b9'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(120,130,140,0.35)'; g.lineWidth = 0.7;
+  for (let i = -s; i < s * 2; i += 3.2) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + s, s); g.stroke();
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i - s, s); g.stroke();
+  }
+  for (let i = 0; i < 400; i++) {
+    g.fillStyle = `rgba(60,65,70,${Math.random() * 0.18})`;
+    g.beginPath(); g.arc(Math.random() * s, Math.random() * s, Math.random() * 2.2, 0, 6.283); g.fill();
+  }
+}, true);
+TEX_HONE.repeat.set(2, 3);
+
+const TEX_PISTON_SKIRT = makeTex(128, (g, s) => {
+  g.fillStyle = '#4a4f56'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 1600; i++) {
+    const v = Math.random() * 40 - 20;
+    const c = Math.floor(74 + v);
+    g.fillStyle = `rgba(${c},${c+3},${c+8},0.5)`;
+    g.beginPath(); g.arc(Math.random() * s, Math.random() * s, Math.random() * 1.5, 0, 6.283); g.fill();
+  }
+}, true);
+
+const TEX_EXHAUST_HEAT = makeTex(128, (g, s) => {
+  const grad = g.createLinearGradient(0, s, 0, 0);
+  grad.addColorStop(0, '#5a4080');
+  grad.addColorStop(0.06, '#7a4a50');
+  grad.addColorStop(0.16, '#553840');
+  grad.addColorStop(0.35, '#33302f');
+  grad.addColorStop(1, '#2c2d31');
+  g.fillStyle = grad; g.fillRect(0, 0, s, s);
+}, true);
+
+const TEX_GROUND = makeTex(256, (g, s) => {
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, '#2b2f36'); gr.addColorStop(0.42, '#171a1f'); gr.addColorStop(1, '#08090b');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+}, true);
+
+const TEX_BG = makeTex(512, (g, s) => {
+  const gr = g.createRadialGradient(s * 0.5, s * 0.36, 0, s * 0.5, s * 0.5, s * 0.78);
+  gr.addColorStop(0, '#1c2027'); gr.addColorStop(0.45, '#101318'); gr.addColorStop(1, '#050607');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+}, true);
+
+const TEX_FA24 = makeTex(512, (g, s) => {
+  g.fillStyle = '#1a1c20'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 3;
+  g.strokeRect(20, 20, s - 40, s - 40);
+  g.fillStyle = '#d8dee6';
+  g.font = 'bold 150px "Helvetica Neue",Arial,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('FA24', s / 2, s * 0.38);
+  g.fillStyle = '#ff6a2a';
+  g.fillRect(s * 0.24, s * 0.56, s * 0.52, 6);
+  g.fillStyle = '#9aa3ad';
+  g.font = '500 40px "Helvetica Neue",Arial,sans-serif';
+  g.fillText('BOXER · 2.4 L', s / 2, s * 0.70);
+  g.fillStyle = '#5d6670';
+  g.font = '400 26px "Helvetica Neue",Arial,sans-serif';
+  g.fillText('DOHC 16V · 12.5:1', s / 2, s * 0.82);
+}, true);
+
+/* ═══════ 材质 ═══════ */
+const useBump = !isMobile;
+const MAT = {
+  cast: new THREE.MeshPhysicalMaterial({
+    color: 0x9aa1a9, metalness: 0.80, roughness: 0.48,
+    map: TEX_CAST, roughnessMap: TEX_CAST_ROUGH,
+    bumpMap: useBump ? TEX_CAST_BUMP : null, bumpScale: 0.015,
+    clearcoat: 0.10, clearcoatRoughness: 0.7, envMapIntensity: 1.05
+  }),
+  castDark: new THREE.MeshPhysicalMaterial({
+    color: 0x5a616a, metalness: 0.72, roughness: 0.55,
+    map: TEX_CAST, roughnessMap: TEX_CAST_ROUGH,
+    bumpMap: useBump ? TEX_CAST_BUMP : null, bumpScale: 0.018,
+    clearcoat: 0.05, clearcoatRoughness: 0.75
+  }),
+  machined: new THREE.MeshPhysicalMaterial({
+    color: 0xc6ccd4, metalness: 0.92, roughness: 0.26,
+    map: TEX_BRUSH, roughnessMap: TEX_BRUSH_ROUGH,
+    bumpMap: useBump ? TEX_BRUSH_BUMP : null, bumpScale: 0.012,
+    clearcoat: 0.15, clearcoatRoughness: 0.45
+  }),
+  steel: new THREE.MeshPhysicalMaterial({
+    color: 0x8b9199, metalness: 1.0, roughness: 0.24,
+    map: TEX_BRUSH, roughnessMap: TEX_BRUSH_ROUGH,
+    bumpMap: useBump ? TEX_BRUSH_BUMP : null, bumpScale: 0.010,
+    clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 1.2
+  }),
+  steelDark: new THREE.MeshPhysicalMaterial({
+    color: 0x50565e, metalness: 1.0, roughness: 0.32,
+    clearcoat: 0.15, clearcoatRoughness: 0.45
+  }),
+  pistonTop: new THREE.MeshPhysicalMaterial({
+    color: 0xdde2e8, metalness: 0.95, roughness: 0.12,
+    clearcoat: 0.4, clearcoatRoughness: 0.2, envMapIntensity: 1.3
+  }),
+  pistonSkirt: new THREE.MeshPhysicalMaterial({
+    color: 0x6c727a, metalness: 0.58, roughness: 0.62,
+    map: TEX_PISTON_SKIRT,
+    clearcoat: 0.12, clearcoatRoughness: 0.65
+  }),
+  valveSteel: new THREE.MeshPhysicalMaterial({
+    color: 0xd6dbe2, metalness: 1.0, roughness: 0.08,
+    clearcoat: 0.5, clearcoatRoughness: 0.15, envMapIntensity: 1.4
+  }),
+  exhaust: new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0.60, roughness: 0.68,
+    map: TEX_EXHAUST_HEAT, roughnessMap: TEX_CAST_ROUGH,
+    clearcoat: 0.05, clearcoatRoughness: 0.8
+  }),
+  exhaustPlain: new THREE.MeshPhysicalMaterial({
+    color: 0x2c2d31, metalness: 0.62, roughness: 0.68,
+    map: TEX_CAST, roughnessMap: TEX_CAST_ROUGH
+  }),
+  plastic: new THREE.MeshPhysicalMaterial({
+    color: 0x1b1d22, metalness: 0.10, roughness: 0.72, clearcoat: 0.2, clearcoatRoughness: 0.6
+  }),
+  plasticGloss: new THREE.MeshPhysicalMaterial({
+    color: 0x1b1d22, metalness: 0.15, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.3
+  }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x121316, metalness: 0.0, roughness: 0.95 }),
+  orange: new THREE.MeshPhysicalMaterial({
+    color: 0xff6a2a, metalness: 0.90, roughness: 0.24,
+    emissive: 0x501a00, emissiveIntensity: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3
+  }),
+  bolt: new THREE.MeshPhysicalMaterial({
+    color: 0x7c828a, metalness: 1.0, roughness: 0.30, clearcoat: 0.2, clearcoatRoughness: 0.4
+  }),
+  spring: new THREE.MeshPhysicalMaterial({
+    color: 0x6c737c, metalness: 0.95, roughness: 0.34, clearcoat: 0.1, clearcoatRoughness: 0.5
+  }),
+  plate: new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.7, roughness: 0.42, map: TEX_FA24 }),
+  filter: new THREE.MeshPhysicalMaterial({ color: 0x2a6a8c, metalness: 0.4, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 })
+};
+
+/* 移动端材质降级：clearcoat 在移动 GPU 上是最贵的一项，换成 MeshStandard 保留外观但砍掉 clearcoat 层 */
+if (isMobile) {
+  for (const key of Object.keys(MAT)) {
+    const m = MAT[key];
+    if (!m || !m.isMeshPhysicalMaterial) continue;
+    const s = new THREE.MeshStandardMaterial({
+      color: m.color.clone(),
+      map: m.map, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap,
+      bumpMap: m.bumpMap, normalMap: m.normalMap,
+      emissive: m.emissive ? m.emissive.clone() : 0x000000,
+      emissiveIntensity: m.emissiveIntensity,
+      metalness: m.metalness, roughness: m.roughness,
+      transparent: m.transparent, opacity: m.opacity, side: m.side,
+      envMapIntensity: (m.envMapIntensity || 1) * 0.85
+    });
+    s.name = key + '_mobile';
+    m.dispose();
+    MAT[key] = s;
+  }
+}
+
+/* ═══════ 渲染器 ═══════ */
+const canvasEl = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: !isMobile, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(PR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = !isMobile;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = TEX_BG;
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.5, 2000);
+// 初始就放在入场镜头起点，等外部资源就绪后由 updateIntro 平滑推进
+camera.position.set(90, 60, 115);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.055;
+controls.minDistance = 10; controls.maxDistance = 180;
+controls.minPolarAngle = 0.15; controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.set(0, 12, 0); controls.rotateSpeed = 0.85;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = envRT.texture;
+
+const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.5);
+keyLight.position.set(40, 65, 50);
+keyLight.castShadow = !isMobile;
+if (!isMobile) {
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 10; keyLight.shadow.camera.far = 220;
+  keyLight.shadow.camera.left = -50; keyLight.shadow.camera.right = 50;
+  keyLight.shadow.camera.top = 50; keyLight.shadow.camera.bottom = -50;
+  keyLight.shadow.bias = -0.0008; keyLight.shadow.normalBias = 0.05;
+}
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x9dc4ff, 1.15);
+fillLight.position.set(-50, 25, 35); scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xff8b4d, 1.6);
+rimLight.position.set(-25, 35, -55); scene.add(rimLight);
+const bottomLight = new THREE.DirectionalLight(0x5580bb, 0.85);
+bottomLight.position.set(0, -40, 20); scene.add(bottomLight);
+scene.add(new THREE.AmbientLight(0x415066, 0.9));
+
+const groundMat = new THREE.MeshStandardMaterial({ map: TEX_GROUND, metalness: 0.15, roughness: 0.85, transparent: true, opacity: 0.95 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), groundMat);
+ground.rotation.x = -Math.PI / 2; ground.position.y = -16.4; ground.receiveShadow = !isMobile;
+scene.add(ground);
+
+/* ═══════ 几何工具 ═══════ */
+const CY = (rt, rb, h, seg = SEG_MID, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
+const RB = (w, h, d, r = 0.7, seg = isMobile ? 3 : 4) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, Math.min(w, h, d) * 0.45));
+
+function helixGeo(coils, radius, height, wire, seg, rseg) {
+  const pts = [];
+  for (let i = 0; i <= seg * coils; i++) {
+    const t = i / (seg * coils), a = t * coils * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(a) * radius, t * height, Math.sin(a) * radius));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.min(seg * coils, isMobile ? 140 : 180), wire, rseg, false);
+}
+
+function camLobeGeo(baseR, lift, thick) {
+  const sh = new THREE.Shape();
+  const N = isMobile ? 40 : 56, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2;
+    const k = Math.pow(Math.max(0, Math.cos(a - Math.PI / 2)), 5);
+    const r = baseR + lift * k;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  sh.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, {
+    depth: thick, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 3
+  });
+  g.translate(0, 0, -thick / 2);
+  g.rotateY(Math.PI / 2);
+  return g;
+}
+
+function wedgeGeo(rIn, rOut, a0, a1, thick, seg = 22) {
+  const sh = new THREE.Shape();
+  sh.moveTo(Math.cos(a0) * rOut, Math.sin(a0) * rOut);
+  for (let i = 1; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; sh.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut); }
+  for (let i = seg; i >= 0; i--) { const a = a0 + (a1 - a0) * i / seg; sh.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn); }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, {
+    depth: thick, bevelEnabled: true, bevelSize: 0.22, bevelThickness: 0.22, bevelSegments: 2, curveSegments: 3
+  });
+  g.translate(0, 0, -thick / 2);
+  g.rotateY(Math.PI / 2);
+  return g;
+}
+
+function mirrorZ(geo) {
+  const g = geo.clone();
+  g.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, -1));
+  if (g.index) {
+    const a = g.index.array;
+    for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 2]; a[i + 2] = t; }
+    g.index.needsUpdate = true;
+  } else {
+    const p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 9) {
+      for (let k = 0; k < 3; k++) { const t = p[i + k]; p[i + k] = p[i + 6 + k]; p[i + 6 + k] = t; }
+    }
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  }
+  return g;
+}
+
+/* ═══════ 系统着色 ═══════ */
+const SYSTEMS = {
+  block: { name: '缸体', color: 0x5b7fb0 },
+  head: { name: '缸盖', color: 0x6fa8c9 },
+  valvetrain: { name: '气门机构', color: 0x9a7dd6 },
+  intake: { name: '进气', color: 0x4fc38f },
+  exhaust: { name: '排气', color: 0xd9633f },
+  timing: { name: '正时', color: 0xe0b13c },
+  crank: { name: '曲柄连杆', color: 0xd85a8a },
+  accessory: { name: '附件', color: 0x7d8794 }
+};
+
+/* ═══════ 零件注册 ═══════ */
+const parts = [];
+const engine = new THREE.Group();
+scene.add(engine);
+
+function register(group, meta) {
+  meta.group = group;
+  meta.basePos = group.position.clone();
+  meta.origMats = [];
+  group.userData.partMeta = meta;
+  // 只认领尚未归属任何零件的网格：外层容器组不能覆盖已注册子零件的网格，
+  // 否则拾取、轮廓、X 射线与拆解偏移都会被最后一个 register 抢走。
+  group.traverse(o => {
+    if (!o.isMesh || o.userData.partMeta) return;
+    o.userData.partMeta = meta;
+    meta.origMats.push([o, o.material]);
+  });
+  parts.push(meta);
+  return group;
+}
+
+const LAYER = { cover: 0.0, external: 0.05, chain: 0.12, valve: 0.22, head: 0.32, piston: 0.42, crank: 0.52 };
+const engineDyn = {
+  pistons: [], rods: [], cams: [], crankGroup: null, valveGroups: [],
+  ignitionSprites: [], exhaustPaths: [], cylMeshes: [], headMeshes: []
+};
+
+/* ═══════ 曲轴箱 / 缸体 ═══════ */
+/* 曲拐回转半径 = CRANK_R + 配重半径，曲轴箱必须整个包住它，否则高转时配重会穿出箱体 */
+const CRANK_SWING = CRANK_R + 2.8;          // ≈7.1（曲拐 + 配重）
+const CASE_H = (CRANK_SWING + 0.7) * 2;     // ≈17.2，曲轴中心在 y=0
+const CASE_BOT = -CASE_H / 2;
+
+function buildBlockBase() {
+  const g = new THREE.Group();
+  const crankcase = new THREE.Mesh(RB(30, CASE_H, 20, 1.0), MAT.cast);
+  crankcase.position.set(0, 0, 0);
+  crankcase.castShadow = crankcase.receiveShadow = true;
+  g.add(crankcase);
+
+  for (let i = 0; i < 4; i++) {
+    const rib = new THREE.Mesh(RB(0.5, 9.0, 0.4, 0.15), MAT.castDark);
+    rib.position.set(-11 + i * 7.3, 0, 10.2);
+    g.add(rib);
+    const rib2 = rib.clone(); rib2.position.z = -10.2; g.add(rib2);
+  }
+  for (const x of MAIN_XS) {
+    const b = new THREE.Mesh(RB(2.8, 9.4, 21, 0.5), MAT.castDark);
+    b.position.set(x, 0, 0); b.castShadow = !isMobile; g.add(b);
+    for (const s of [-1, 1]) {
+      const bolt = new THREE.Mesh(CY(0.35, 0.35, 0.9, 10), MAT.bolt);
+      bolt.rotation.x = Math.PI / 2;
+      bolt.position.set(x, s * 7.4, 0); g.add(bolt);
+    }
+  }
+  const flange = new THREE.Mesh(RB(32, 1.2, 22, 0.4), MAT.machined);
+  flange.position.set(0, CASE_BOT - 0.4, 0); g.add(flange);
+
+  const front = new THREE.Mesh(RB(1.4, CASE_H - 0.6, 20, 0.5), MAT.cast);
+  front.position.set(16.5, 0, 0); front.castShadow = !isMobile; g.add(front);
+  const back = new THREE.Mesh(RB(1.4, CASE_H - 0.6, 20, 0.5), MAT.cast);
+  back.position.set(-16.5, 0, 0); back.castShadow = !isMobile; g.add(back);
+
+  const plate = new THREE.Mesh(RB(10, 5, 0.4, 0.15), MAT.plate);
+  plate.position.set(0, 3.0, 10.3); g.add(plate);
+
+  const dipTube = new THREE.Mesh(CY(0.35, 0.35, 7.0, 12), MAT.machined);
+  dipTube.position.set(12, 5.0, 8); dipTube.rotation.z = -0.15; g.add(dipTube);
+  const dipHandle = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.18, 8, 16), MAT.orange);
+  dipHandle.position.set(12.6, 8.4, 8); g.add(dipHandle);
+
+  for (const x of [-8, 8]) {
+    const ks = new THREE.Mesh(CY(0.5, 0.5, 0.8, 10), MAT.plastic);
+    ks.rotation.x = Math.PI / 2; ks.position.set(x, -1.2, 10.4); g.add(ks);
+    const ksBolt = new THREE.Mesh(CY(0.2, 0.2, 0.6, 6), MAT.bolt);
+    ksBolt.rotation.x = Math.PI / 2; ksBolt.position.set(x, -1.2, 10.8); g.add(ksBolt);
+  }
+
+  engine.add(g);
+  register(g, {
+    id: 'block', name: '曲轴箱 / 缸体', en: 'Crankcase & Block', system: 'block',
+    spec: '水平对置 <b>180°</b> · 排量 <b>2387 cc</b> · 缸径 <b>94 mm</b> × 冲程 <b>86 mm</b>',
+    desc: '铝合金曲轴箱，曲轴腔按曲拐回转包络整体加高，配重不再穿出箱体；水平对置布局使整机高度极低、重心集中，左右活塞对向运动，一阶往复惯性力天然抵消。',
+    layer: LAYER.crank, dir: new THREE.Vector3(0, -1, 0), dist: 4
+  });
+}
+
+/* ═══════ 曲轴（四缸：3 主颈 + 4 曲拐） ═══════ */
+function buildCrank() {
+  const g = new THREE.Group();
+
+  for (const x of MAIN_XS) {
+    const j = new THREE.Mesh(CY(2.8, 2.8, 4.5, SEG_MID), MAT.steel);
+    j.rotation.z = Math.PI / 2; j.position.x = x;
+    j.castShadow = !isMobile; g.add(j);
+    for (const side of [-1, 1]) {
+      const chamfer = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.10, 8, 22), MAT.steel);
+      chamfer.rotation.y = Math.PI / 2;
+      chamfer.position.x = x + side * 2.25;
+      g.add(chamfer);
+    }
+  }
+
+  // 每个气缸一个曲拐：左右对置活塞各有独立曲拐、相位相同
+  // 曲拐在 YZ 平面内绕 X 轴公转，θ=0 时销子位于各自气缸的轴线上（TDC / BDC）
+  for (let cyl = 1; cyl <= 4; cyl++) {
+    const bank = cylBank(cyl);
+    const ign = IGN_ANGLE[cyl] * DEG;
+    const x = cylX(cyl);
+    const py = bank * CRANK_R * Math.sin(ign);
+    const pz = bank * CRANK_R * Math.cos(ign);
+
+    const pin = new THREE.Mesh(CY(2.0, 2.0, 4.2, SEG_MID), MAT.steel);
+    pin.rotation.z = Math.PI / 2; pin.position.set(x, py, pz);
+    pin.castShadow = !isMobile; g.add(pin);
+    for (const s of [-1, 1]) {
+      const chamfer = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.08, 8, 20), MAT.steel);
+      chamfer.rotation.y = Math.PI / 2;
+      chamfer.position.set(x + s * 1.8, py, pz);
+      g.add(chamfer);
+    }
+    for (const s of [-1, 1]) {
+      const web = new THREE.Mesh(CY(2.8, 2.8, 1.4, SEG_MID), MAT.steelDark);
+      web.rotation.z = Math.PI / 2;
+      web.position.set(x + s * 2.2, py, pz);
+      web.castShadow = !isMobile; g.add(web);
+    }
+  }
+
+  const frontSeal = new THREE.Mesh(CY(3.2, 3.2, 0.7, SEG_MID), MAT.rubber);
+  frontSeal.rotation.z = Math.PI / 2; frontSeal.position.x = 14.5; g.add(frontSeal);
+  const rearSeal = new THREE.Mesh(CY(3.2, 3.2, 0.7, SEG_MID), MAT.rubber);
+  rearSeal.rotation.z = Math.PI / 2; rearSeal.position.x = -14.5; g.add(rearSeal);
+
+  engine.add(g);
+  engineDyn.crankGroup = g;
+  register(g, {
+    id: 'crank', name: '曲轴总成', en: 'Crankshaft Assembly', system: 'crank',
+    spec: '4 曲拐 · 3 主轴颈 · 曲柄半径 <b>43 mm</b> · 行程 <b>86 mm</b> · 每缸独立曲拐',
+    desc: '锻钢整体曲轴，每缸独立曲拐：左右对置的两只活塞相位相同（对向运动），同列两缸相差 180°，按 1-3-2-4 顺序每 180° 点火一次。全配重设计抑制水平对置特有的二阶振动。',
+    layer: LAYER.crank, dir: new THREE.Vector3(0, -1, 0), dist: 16
+  });
+  return g;
+}
+
+/* ═══════ 活塞（4 个） ═══════ */
+function buildPistons() {
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const cyl = cylOf(side, i);
+      const g = new THREE.Group();
+      const mir = side < 0;
+
+      const skirt = new THREE.Mesh(CY(BORE_R - 0.05, BORE_R - 0.10, SKIRT_LEN * 2, SEG_HI), MAT.pistonSkirt);
+      skirt.rotation.x = Math.PI / 2; skirt.position.z = -0.4;
+      skirt.castShadow = !isMobile; g.add(skirt);
+      const crown = new THREE.Mesh(CY(BORE_R - 0.08, BORE_R - 0.08, 1.2, SEG_HI), MAT.pistonTop);
+      crown.rotation.x = Math.PI / 2; crown.position.z = PIN_TO_TOP - 0.6;
+      crown.castShadow = !isMobile; g.add(crown);
+      const dish = new THREE.Mesh(CY(BORE_R - 1.2, BORE_R - 1.2, 0.3, 22), MAT.steelDark);
+      dish.rotation.x = Math.PI / 2; dish.position.z = PIN_TO_TOP - 0.02; g.add(dish);
+      for (const s of [-1, 1]) {
+        const relief = new THREE.Mesh(CY(0.72, 0.72, 0.18, 12), MAT.steelDark);
+        relief.rotation.x = Math.PI / 2;
+        relief.position.set(s * 1.3, 0, PIN_TO_TOP - 0.20); g.add(relief);
+      }
+      for (let k = 0; k < 3; k++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(BORE_R - 0.06, 0.11, 8, SEG_HI), MAT.steelDark);
+        ring.position.z = PIN_TO_TOP - 1.4 - k * 0.42; g.add(ring);
+      }
+      const pin = new THREE.Mesh(CY(1.0, 1.0, BORE_R * 1.8, 18), MAT.steel);
+      pin.rotation.z = Math.PI / 2; g.add(pin);
+      for (const s of [-1, 1]) {
+        const clip = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.12, 8, 18), MAT.steelDark);
+        clip.rotation.y = Math.PI / 2;
+        clip.position.set(s * (BORE_R * 0.9), 0, 0); g.add(clip);
+      }
+
+      if (mir) g.traverse(o => { if (o.isMesh) o.geometry = mirrorZ(o.geometry); });
+      engine.add(g);
+      register(g, {
+        id: `piston${cyl}${side > 0 ? 'R' : 'L'}`, name: `活塞 · 缸 ${cyl} ${side > 0 ? '右' : '左'}`,
+        en: 'Piston', system: 'crank',
+        spec: '缸径 <b>94 mm</b> · 冲程 <b>86 mm</b> · 3 道环槽 · 压缩比 <b>12.5</b>',
+        desc: '锻造铝合金活塞，顶部微凹燃烧室与气门避让坑，裙部石墨涂层减摩；水平对置布局中活塞在 Z 方向往复运动。',
+        layer: LAYER.piston, dir: new THREE.Vector3(0, 0, side), dist: 6, cyl, side
+      });
+      engineDyn.pistons.push({ grp: g, cyl, side });
+    }
+  }
+}
+
+/* ═══════ 连杆（4 个） ═══════ */
+function buildRods() {
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const cyl = cylOf(side, i);
+      const g = new THREE.Group();
+
+      const big = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.55, 10, 22), MAT.steel);
+      big.rotation.y = Math.PI / 2; big.castShadow = !isMobile; g.add(big);
+      const bigBearing = new THREE.Mesh(CY(2.1, 2.1, 0.7, 22), MAT.steelDark);
+      bigBearing.rotation.z = Math.PI / 2; g.add(bigBearing);
+
+      const small = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.35, 10, 18), MAT.steel);
+      small.rotation.y = Math.PI / 2; small.position.z = ROD;
+      small.castShadow = !isMobile; g.add(small);
+      const smallBush = new THREE.Mesh(CY(1.0, 1.0, 0.6, 18), MAT.steelDark);
+      smallBush.rotation.z = Math.PI / 2; smallBush.position.z = ROD; g.add(smallBush);
+
+      const beam = new THREE.Mesh(RB(1.3, 0.85, ROD - 2.4, 0.28, isMobile ? 3 : 4), MAT.steel);
+      beam.position.z = ROD / 2; beam.castShadow = !isMobile; g.add(beam);
+      for (const s of [-1, 1]) {
+        const rib = new THREE.Mesh(RB(0.15, 0.9, ROD - 3.2, 0.06, 2), MAT.steelDark);
+        rib.position.set(s * 0.7, 0, ROD / 2); g.add(rib);
+      }
+      for (const s of [-1, 1]) {
+        const bolt = new THREE.Mesh(CY(0.22, 0.22, 1.2, 8), MAT.bolt);
+        bolt.rotation.x = Math.PI / 2; bolt.position.set(s * 1.6, 0, -0.5); g.add(bolt);
+      }
+
+      // 连杆按方向重新定向，不做 Z 镜像（镜像会翻转杆身跨距，左侧连杆将脱离活塞）
+      engine.add(g);
+      register(g, {
+        id: `rod${cyl}${side > 0 ? 'R' : 'L'}`, name: `连杆 · 缸 ${cyl} ${side > 0 ? '右' : '左'}`,
+        en: 'Connecting Rod', system: 'crank',
+        spec: '中心距 <b>129 mm</b> · 锻钢 · 胀断大头 · H 型断面',
+        desc: '非对称锻钢连杆，大头胀断工艺配高承载轴瓦，小头衬套减摩；水平对置布局中连杆在 YZ 平面内摆动。',
+        layer: LAYER.piston, dir: new THREE.Vector3(0, 0, side), dist: 6, cyl, side
+      });
+      engineDyn.rods.push({ grp: g, cyl, side });
+    }
+  }
+}
+
+/* ═══════ 单列（每列 2 缸） ═══════ */
+function buildColumn(side) {
+  const grp = new THREE.Group();
+  engine.add(grp);
+
+  const cylGrp = new THREE.Group(); grp.add(cylGrp);
+  for (let i = 0; i < 2; i++) {
+    const zPos = side * CYL_Z_CENTER;
+    const bore = new THREE.Mesh(CY(BORE_R + 0.45, BORE_R + 0.45, CYL_LEN, SEG_HI), MAT.castDark);
+    bore.rotation.x = Math.PI / 2; bore.position.set(XS[i], 0, zPos);
+    bore.castShadow = !isMobile; bore.receiveShadow = !isMobile; cylGrp.add(bore);
+
+    const topChamfer = new THREE.Mesh(new THREE.TorusGeometry(BORE_R + 0.28, 0.14, 8, SEG_MID), MAT.machined);
+    topChamfer.position.set(XS[i], 0, side * CYL_Z_OUTER);
+    cylGrp.add(topChamfer);
+    const botChamfer = new THREE.Mesh(new THREE.TorusGeometry(BORE_R + 0.28, 0.14, 8, SEG_MID), MAT.machined);
+    botChamfer.position.set(XS[i], 0, side * CYL_Z_INNER);
+    cylGrp.add(botChamfer);
+
+    const sleeveMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb8c0c8, metalness: 0.95, roughness: 0.26,
+      map: TEX_HONE, roughnessMap: TEX_HONE,
+      clearcoat: 0.3, clearcoatRoughness: 0.5, side: THREE.DoubleSide
+    });
+    const sleeve = new THREE.Mesh(CY(BORE_R, BORE_R, CYL_LEN - 0.5, SEG_HI, true), sleeveMat);
+    sleeve.rotation.x = Math.PI / 2; sleeve.position.set(XS[i], 0, zPos); cylGrp.add(sleeve);
+
+    for (const zr of [0.35, 0.65]) {
+      const jacket = new THREE.Mesh(new THREE.TorusGeometry(BORE_R + 0.65, 0.22, 8, SEG_MID), MAT.castDark);
+      jacket.position.set(XS[i], 0, side * (CYL_Z_INNER + CYL_LEN * zr)); cylGrp.add(jacket);
+    }
+    engineDyn.cylMeshes.push({ mesh: bore, sleeve, cyl: cylOf(side, i), side, baseMat: MAT.castDark, sleeveMat });
+  }
+  register(cylGrp, {
+    id: `cylinders${side > 0 ? 'R' : 'L'}`, name: `缸筒 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Cylinder Liners', system: 'block',
+    spec: '2 缸 · 缸径 <b>94 mm</b> · 干式缸套 · 珩磨网纹',
+    desc: '铝制缸体配干式铸铁缸套，水平对置布局缸筒沿 Z 方向左右伸出。缸壁珩磨交叉网纹用于储油。',
+    layer: LAYER.head, dir: new THREE.Vector3(0, 0, side), dist: 2, side
+  });
+
+  const headGrp = new THREE.Group(); grp.add(headGrp);
+  const head = new THREE.Mesh(RB(30, 6.5, 6.0, 0.8, isMobile ? 3 : 4), MAT.cast);
+  head.position.set(0, 0, side * HEAD_Z_CENTER);
+  head.castShadow = !isMobile; head.receiveShadow = !isMobile; headGrp.add(head);
+
+  for (let i = 0; i < 2; i++) {
+    const chamber = new THREE.Mesh(CY(BORE_R - 0.3, BORE_R - 0.3, 0.6, SEG_MID), MAT.castDark);
+    chamber.rotation.x = Math.PI / 2; chamber.position.set(XS[i], 0, side * (HEAD_Z_INNER + 0.3)); headGrp.add(chamber);
+  }
+  for (let i = 0; i < 2; i++) {
+    // 进气口在谷侧（内平面），排气口在缸盖下平面 —— 与真实水平对置的进排气布置一致
+    const portIn = new THREE.Mesh(CY(1.0, 1.12, 1.6, 16), MAT.castDark);
+    portIn.rotation.x = Math.PI / 2;
+    portIn.position.set(XS[i], 2.2, side * (HEAD_Z_INNER + 0.8)); headGrp.add(portIn);
+
+    const portEx = new THREE.Mesh(CY(1.05, 1.18, 1.8, 16), MAT.castDark);
+    portEx.position.set(XS[i], -2.9, side * HEAD_Z_CENTER); headGrp.add(portEx);
+  }
+  for (let i = 0; i < 3; i++) {
+    for (const s of [-1, 1]) {
+      const bolt = new THREE.Mesh(CY(0.32, 0.32, 0.9, 8), MAT.bolt);
+      bolt.rotation.x = Math.PI / 2;
+      bolt.position.set(MAIN_XS[i], s * 2.8, side * HEAD_Z_CENTER); headGrp.add(bolt);
+    }
+  }
+  for (const camSide of [-1, 1]) {
+    const saddle = new THREE.Mesh(RB(28, 1.0, 1.6, 0.3, 2), MAT.machined);
+    saddle.position.set(0, camSide * 2.2, side * (HEAD_Z_INNER + 4.0)); headGrp.add(saddle);
+  }
+  register(headGrp, {
+    id: `head${side > 0 ? 'R' : 'L'}`, name: `缸盖 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Cylinder Head', system: 'head',
+    spec: 'DOHC · 每缸 <b>4 气门</b> · 中央火花塞 · 双侧 AVCS',
+    desc: '铝合金缸盖，屋顶型燃烧室，双顶置凸轮轴直压式气门机构，进排气双侧 AVCS 连续可变气门正时。',
+    layer: LAYER.head, dir: new THREE.Vector3(0, 0, side), dist: 10, side
+  });
+  engineDyn.headMeshes.push({ grp: headGrp, mesh: head, side });
+
+  for (const camSide of [-1, 1]) {
+    const camGrp = new THREE.Group();
+    const camY = camSide * 2.2;
+    camGrp.position.set(0, camY, side * CAM_Z);
+    grp.add(camGrp);
+    const shaft = new THREE.Mesh(CY(0.8, 0.8, 30, 20), MAT.steel);
+    shaft.rotation.z = Math.PI / 2; shaft.castShadow = !isMobile; camGrp.add(shaft);
+    for (let i = 0; i < 2; i++) {
+      for (const off of [-1.3, 1.3]) {
+        const lobe = new THREE.Mesh(camLobeGeo(1.05, 0.75, 0.75), MAT.steel);
+        lobe.position.x = XS[i] + off;
+        lobe.rotation.x = (camSide < 0 ? -230 : 230) * DEG;
+        lobe.castShadow = !isMobile; camGrp.add(lobe);
+      }
+      const jn = new THREE.Mesh(CY(1.0, 1.0, 0.9, 18), MAT.steelDark);
+      jn.rotation.z = Math.PI / 2;
+      jn.position.x = (XS[i] + (i < 1 ? XS[i + 1] : XS[i] + 5.6)) / 2;
+      camGrp.add(jn);
+    }
+    const sprocket = new THREE.Mesh(CY(2.8, 2.8, 0.9, 24), MAT.steelDark);
+    sprocket.rotation.z = Math.PI / 2; sprocket.position.x = 16.0;
+    sprocket.castShadow = !isMobile; camGrp.add(sprocket);
+    register(camGrp, {
+      id: `cam${side > 0 ? 'R' : 'L'}${camSide > 0 ? 'E' : 'I'}`,
+      name: `${side > 0 ? '右' : '左'}列${camSide > 0 ? '排' : '进'}气凸轮轴`,
+      en: camSide > 0 ? 'Exhaust Camshaft' : 'Intake Camshaft', system: 'valvetrain',
+      spec: '2 缸 × 2 桃 · 链传动 · 转速 = 曲轴 / 2 · 升程 <b>7.5 mm</b>',
+      desc: '空心锻钢凸轮轴，桃形型线为高次多项式，链条驱动，双侧 AVCS 根据转速与负荷连续调节配气相位。',
+      layer: LAYER.chain, dir: new THREE.Vector3(0, 0, side), dist: 12, side
+    });
+    engineDyn.cams.push({ grp: camGrp, side, camSide });
+  }
+
+  const valveGrp = new THREE.Group(); grp.add(valveGrp);
+  for (const camSide of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const cyl = cylOf(side, i);
+      for (const off of [-1.3, 1.3]) {
+        const vg = new THREE.Group();
+        const mir = side < 0;
+        const disk = new THREE.Mesh(CY(1.1, 0.4, 0.85, 18), MAT.valveSteel);
+        disk.rotation.x = Math.PI / 2; disk.castShadow = !isMobile; vg.add(disk);
+        const stem = new THREE.Mesh(CY(0.22, 0.22, 5.2, 10), MAT.valveSteel);
+        stem.rotation.x = Math.PI / 2; stem.position.z = 2.6; vg.add(stem);
+        const spring = new THREE.Mesh(helixGeo(6, 0.70, 2.6, 0.085, 16, 5), MAT.spring);
+        spring.position.z = 0.6; spring.castShadow = !isMobile; vg.add(spring);
+        const retainer = new THREE.Mesh(CY(0.55, 0.55, 0.18, 12), MAT.steelDark);
+        retainer.rotation.x = Math.PI / 2; retainer.position.z = 3.2; vg.add(retainer);
+        const lash = new THREE.Mesh(CY(0.65, 0.65, 1.0, 12), MAT.steel);
+        lash.rotation.x = Math.PI / 2; lash.position.z = 5.1; vg.add(lash);
+        if (mir) vg.traverse(o => { if (o.isMesh) o.geometry = mirrorZ(o.geometry); });
+        vg.position.set(XS[i] + off, camSide * 2.2, side * VALVE_SEAT_Z);
+        valveGrp.add(vg);
+        engineDyn.valveGroups.push({ grp: vg, cyl, camSide, side, baseY: camSide * 2.2, baseZ: side * VALVE_SEAT_Z, off });
+      }
+    }
+  }
+  register(valveGrp, {
+    id: `valvetrain${side > 0 ? 'R' : 'L'}`, name: `气门组 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Valvetrain', system: 'valvetrain',
+    spec: '8 气门 · 弹簧 + 挺柱 · 升程 <b>7.5 mm</b>',
+    desc: '每缸 2 进 2 排，气门盘朝向燃烧室，弹簧、气门锁片与挺柱位于缸盖上方；凸轮桃直接压挺柱驱动气门。',
+    layer: LAYER.valve, dir: new THREE.Vector3(0, 0, side), dist: 13, side
+  });
+
+  const plugGrp = new THREE.Group(); grp.add(plugGrp);
+  for (let i = 0; i < 2; i++) {
+    const plugBody = new THREE.Mesh(CY(0.35, 0.35, 2.2, 10), MAT.steel);
+    plugBody.rotation.x = Math.PI / 2; plugBody.position.set(XS[i], 0, side * (HEAD_Z_INNER + 3.0)); plugGrp.add(plugBody);
+    const ceramic = new THREE.Mesh(CY(0.45, 0.45, 1.0, 10), MAT.plastic);
+    ceramic.rotation.x = Math.PI / 2; ceramic.position.set(XS[i], 0, side * (HEAD_Z_INNER + 4.2)); plugGrp.add(ceramic);
+    const coil = new THREE.Mesh(RB(1.1, 1.1, 1.4, 0.25, 2), MAT.plastic);
+    coil.position.set(XS[i], 0, side * (HEAD_Z_INNER + 5.2)); coil.castShadow = !isMobile; plugGrp.add(coil);
+  }
+  register(plugGrp, {
+    id: `plugs${side > 0 ? 'R' : 'L'}`, name: `火花塞 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Spark Plugs & Coils', system: 'accessory',
+    spec: '2 支 · 铱铂电极 · 独立点火',
+    desc: '每缸独立点火线圈，铱铂电极火花塞，点火顺序 1-3-2-4。',
+    layer: LAYER.valve, dir: new THREE.Vector3(0, 0, side), dist: 18, side
+  });
+
+  const cover = new THREE.Group(); grp.add(cover);
+  const coverBody = new THREE.Mesh(RB(30, 8.0, 3.0, 0.7, isMobile ? 3 : 4), MAT.cast);
+  coverBody.position.set(0, 0, side * (HEAD_Z_OUTER + 1.3));
+  coverBody.castShadow = !isMobile; cover.add(coverBody);
+  const topRib = new THREE.Mesh(RB(27, 0.9, 1.1, 0.3, 2), MAT.plastic);
+  topRib.position.set(0, 0, side * (HEAD_Z_OUTER + 2.8)); cover.add(topRib);
+  const oilCap = new THREE.Mesh(CY(0.9, 0.9, 0.6, 18), MAT.plastic);
+  oilCap.rotation.x = Math.PI / 2; oilCap.position.set(10, 0, side * (HEAD_Z_OUTER + 3.0)); cover.add(oilCap);
+  register(cover, {
+    id: `cover${side > 0 ? 'R' : 'L'}`, name: `气门室盖 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Cam Cover', system: 'valvetrain',
+    spec: '铸铝 / 塑料 · 集成油气分离',
+    desc: '水平对置发动机的气门室盖扁平且贴近缸盖，左右各一，集成油气分离迷宫与加机油口。',
+    layer: LAYER.cover, dir: new THREE.Vector3(0, 0, side), dist: 22, side
+  });
+
+  const intakeGrp = new THREE.Group(); grp.add(intakeGrp);
+  for (let i = 0; i < 2; i++) {
+    // 进气走"谷侧"（|z| 小的一面）：先沿缸头上方走到 z≈18，再下探进缸盖，
+    // 全程 y ≥ 6 以避开缸筒（缸筒半径 5.15，包在 |z|=5.5..20.5 区间）
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(XS[i] * 0.55, 9.8, side * 1.4),
+      new THREE.Vector3(XS[i], 9.3, side * 7.0),
+      new THREE.Vector3(XS[i], 8.9, side * 14.0),
+      new THREE.Vector3(XS[i], 6.4, side * 20.3),
+      new THREE.Vector3(XS[i], 2.4, side * (HEAD_Z_INNER + 1.9))
+    ]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, isMobile ? 22 : 32, 0.95, 12, false), MAT.machined);
+    tube.castShadow = !isMobile; tube.receiveShadow = !isMobile; intakeGrp.add(tube);
+    // 进气口法兰（贴在缸盖内侧）
+    const flange = new THREE.Mesh(RB(3.0, 2.4, 0.7, 0.2, 2), MAT.machined);
+    flange.position.set(XS[i], 2.2, side * (HEAD_Z_INNER + 0.35));
+    intakeGrp.add(flange);
+    const inj = new THREE.Mesh(CY(0.4, 0.5, 1.5, 10), MAT.orange);
+    inj.position.set(XS[i], 4.6, side * (HEAD_Z_INNER + 0.3));
+    inj.rotation.x = side * 0.4; intakeGrp.add(inj);
+  }
+  register(intakeGrp, {
+    id: `intake${side > 0 ? 'R' : 'L'}`, name: `进气歧管 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Intake Manifold', system: 'intake',
+    spec: '2 根等长支管 · 缸内直喷 + 进气道喷射',
+    desc: 'FA24 采用双喷射系统（缸内直喷 + 进气道喷射）；歧管从顶部稳压腔沿缸头上方走向谷侧进气口，全程避开缸筒。',
+    layer: LAYER.external, dir: new THREE.Vector3(0, 1, 0), dist: 14, side
+  });
+
+  const exhGrp = new THREE.Group(); grp.add(exhGrp);
+  for (let i = 0; i < 2; i++) {
+    // 排气从缸盖下平面引出（避开气门室盖），再向外下方收进集气管
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(XS[i], -3.4, side * (HEAD_Z_CENTER + 0.4)),
+      new THREE.Vector3(XS[i], -6.4, side * 26.5),
+      new THREE.Vector3(XS[i] * 0.9, -9.8, side * 30.0),
+      new THREE.Vector3(XS[i] * 0.45, -11.4, side * 33.0)
+    ]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, isMobile ? 22 : 30, 0.85, 10, false), MAT.exhaust);
+    tube.castShadow = !isMobile; exhGrp.add(tube);
+    engineDyn.exhaustPaths.push({ curve, side, cyl: i + 1 });
+  }
+  const collector = new THREE.Mesh(CY(1.6, 1.3, 3.2, 20), MAT.exhaustPlain);
+  collector.position.set(0, -11.6, side * 33.6);
+  collector.rotation.x = Math.PI / 2; collector.castShadow = !isMobile; exhGrp.add(collector);
+  register(exhGrp, {
+    id: `exhaust${side > 0 ? 'R' : 'L'}`, name: `排气头段 · ${side > 0 ? '右' : '左'}列`,
+    en: 'Exhaust Header', system: 'exhaust',
+    spec: '2-into-1 · 等长 · 热变色处理',
+    desc: 'FA24 原厂采用等长排气头段，四缸脉冲间隔均匀，因此没有老款 EJ/FA20 那种不等长头段的低频隆隆声，声线更干净、更高亢。头段带高温热变色。',
+    layer: LAYER.external, dir: new THREE.Vector3(0, -1, 0), dist: 14, side
+  });
+  return grp;
+}
+
+/* ═══════ 正时 ═══════ */
+function buildTiming() {
+  const g = new THREE.Group();
+  g.position.x = 16.5;
+  engine.add(g);
+  const crankSprocket = new THREE.Mesh(CY(2.8, 2.8, 0.9, 26), MAT.steelDark);
+  crankSprocket.rotation.z = Math.PI / 2; crankSprocket.castShadow = !isMobile; g.add(crankSprocket);
+
+  for (const side of [-1, 1]) {
+    for (const camSide of [-1, 1]) {
+      const sp = new THREE.Mesh(CY(2.5, 2.5, 0.9, 22), MAT.steelDark);
+      sp.rotation.z = Math.PI / 2;
+      sp.position.set(0, camSide * 2.2, side * CAM_Z);
+      sp.castShadow = !isMobile; g.add(sp);
+    }
+  }
+
+  const linkGeo = new THREE.BoxGeometry(0.85, 0.33, 0.48);
+  const mkChain = (pts) => {
+    let total = 0;
+    for (let i = 0; i < pts.length; i++) total += pts[i].distanceTo(pts[(i + 1) % pts.length]);
+    const count = Math.min(isMobile ? 60 : 85, Math.floor(total / 0.55));
+    const inst = new THREE.InstancedMesh(linkGeo, MAT.steelDark, count);
+    inst.castShadow = !isMobile;
+    const step = total / count;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    let d = 0, idx = 0;
+    for (let i = 0; i < pts.length && idx < count; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const segLen = a.distanceTo(b);
+      const dirX = (b.x - a.x) / segLen, dirY = (b.y - a.y) / segLen;
+      while (d < segLen && idx < count) {
+        p.set(0, a.y + dirY * d, a.z + dirX * d);
+        q.setFromEuler(new THREE.Euler(Math.atan2(dirY, dirX), 0, 0, 'XYZ'));
+        m.compose(p, q, s);
+        inst.setMatrixAt(idx++, m);
+        d += step;
+      }
+      d -= segLen;
+    }
+    inst.count = idx; inst.instanceMatrix.needsUpdate = true;
+    g.add(inst);
+  };
+
+  for (const side of [-1, 1]) {
+    const pts = [
+      new THREE.Vector3(0, -2.8, 0),
+      new THREE.Vector3(0, -1.8, side * CAM_Z * 0.6),
+      new THREE.Vector3(0, -4.2, side * CAM_Z),
+      new THREE.Vector3(0, 0, side * CAM_Z),
+      new THREE.Vector3(0, 4.2, side * CAM_Z),
+      new THREE.Vector3(0, 2.8, side * CAM_Z * 0.7),
+      new THREE.Vector3(0, -2.8, 0)
+    ];
+    mkChain(pts);
+  }
+  for (const side of [-1, 1]) {
+    const guide = new THREE.Mesh(RB(1.1, 5.0, 0.9, 0.3, 2), MAT.plastic);
+    guide.position.set(0, -1, side * CAM_Z * 0.7); g.add(guide);
+    const tensioner = new THREE.Mesh(CY(0.7, 0.7, 2.0, 12), MAT.machined);
+    tensioner.position.set(0, 2.0, side * CAM_Z * 0.5);
+    tensioner.rotation.z = 0.3; g.add(tensioner);
+  }
+  register(g, {
+    id: 'timing', name: '正时链系', en: 'Timing Chain Drive', system: 'timing',
+    spec: '链条驱动 · 曲轴:凸轮轴 = <b>2:1</b> · 张紧器 + 导轨',
+    desc: '静音链条传动，液压张紧器配耐磨导轨，曲轴链轮驱动四根凸轮轴链轮，保证 720° 循环内的精确配气相位。',
+    layer: LAYER.chain, dir: new THREE.Vector3(1, 0, 0), dist: 12
+  });
+}
+
+/* ═══════ 前端：正时盖 + 附件驱动 ═══════ */
+function buildFrontEnd() {
+  // 正时盖：把链条 / 链轮整个封在前端面内（拆解到"正时链系"层时随链系一起移出）
+  const coverGrp = new THREE.Group();
+  coverGrp.position.x = 18.2;
+  const plate = new THREE.Mesh(RB(1.8, CASE_H - 0.4, 58, 1.2), MAT.cast);
+  plate.castShadow = !isMobile; plate.receiveShadow = !isMobile; coverGrp.add(plate);
+  // 凸起的链轮罩
+  const boss = new THREE.Mesh(RB(1.2, 9.6, 20, 0.8), MAT.castDark);
+  boss.position.set(0.9, 0, 0); boss.castShadow = !isMobile; coverGrp.add(boss);
+  // 周圈螺栓
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    const bolt = new THREE.Mesh(CY(0.3, 0.3, 0.5, 8), MAT.bolt);
+    bolt.rotation.z = Math.PI / 2;
+    bolt.position.set(0.95, Math.cos(a) * (CASE_H / 2 - 1.2), Math.sin(a) * 28.2);
+    coverGrp.add(bolt);
+  }
+  engine.add(coverGrp);
+  register(coverGrp, {
+    id: 'timingCover', name: '正时盖', en: 'Timing Cover', system: 'timing',
+    spec: '铸铝 · 封油 · 前端 10 螺栓',
+    desc: '正时盖封闭链条与链轮，内部有油道与张紧器安装座；前端面同时是附件支架的安装基准。',
+    layer: LAYER.chain, dir: new THREE.Vector3(1, 0, 0), dist: 6
+  });
+
+  // 附件：水泵 + 发电机，共用一条多楔带
+  const acc = new THREE.Group();
+  const PULLEY_X = 21.0;
+  const pulleys = [];
+  const mkPulley = (y, z, r, w) => {
+    const p = new THREE.Mesh(CY(r, r, w || 0.7, 24), MAT.steelDark);
+    p.rotation.z = Math.PI / 2; p.position.set(PULLEY_X, y, z);
+    p.castShadow = !isMobile; acc.add(p);
+    pulleys.push({ y, z, r });
+    return p;
+  };
+  // 曲轴减振皮带轮基准（与 damper 同心）
+  pulleys.push({ y: 0, z: 0, r: 4.5 });
+  // 水泵
+  const wpBody = new THREE.Mesh(CY(2.2, 2.2, 2.0, 20), MAT.machined);
+  wpBody.rotation.z = Math.PI / 2; wpBody.position.set(20.2, 5.4, 4.2);
+  wpBody.castShadow = !isMobile; acc.add(wpBody);
+  mkPulley(5.4, 4.2, 2.4);
+  // 发电机
+  const altBody = new THREE.Mesh(CY(2.0, 2.0, 3.4, 20), MAT.castDark);
+  altBody.rotation.z = Math.PI / 2; altBody.position.set(20.0, -5.6, -6.0);
+  altBody.castShadow = !isMobile; acc.add(altBody);
+  mkPulley(-5.6, -6.0, 1.9);
+  // 支架
+  const bracket = new THREE.Mesh(RB(1.0, 3.2, 3.0, 0.3, 2), MAT.castDark);
+  bracket.position.set(19.9, -3.4, -5.2); acc.add(bracket);
+
+  // 多楔带：取各带轮外圆的凸包，保证带不切入任何皮带轮
+  const beltPts = [];
+  for (const p of pulleys) {
+    for (let i = 0; i < 36; i++) {
+      const a = i / 36 * Math.PI * 2;
+      beltPts.push([p.y + Math.cos(a) * (p.r + 0.22), p.z + Math.sin(a) * (p.r + 0.22)]);
+    }
+  }
+  beltPts.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts) => {
+    const out = [];
+    for (const p of pts) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const hull = half(beltPts).concat(half(beltPts.slice().reverse()));
+  if (hull.length > 3) {
+    const curve = new THREE.CatmullRomCurve3(
+      hull.map(pt => new THREE.Vector3(PULLEY_X, pt[0], pt[1])), true, 'catmullrom', 0.15
+    );
+    const belt = new THREE.Mesh(new THREE.TubeGeometry(curve, isMobile ? 90 : 130, 0.28, 6, true), MAT.rubber);
+    belt.castShadow = !isMobile; acc.add(belt);
+  }
+
+  engine.add(acc);
+  register(acc, {
+    id: 'accessories', name: '附件驱动', en: 'Accessory Drive', system: 'accessory',
+    spec: '水泵 + 发电机 · 多楔带',
+    desc: '曲轴皮带轮经多楔带驱动水泵与发电机；皮带走向取各带轮外圆凸包，拆解时与前端一起移出。',
+    layer: LAYER.external, dir: new THREE.Vector3(1, 0, 0), dist: 20
+  });
+}
+
+/* ═══════ 附件 ═══════ */
+function buildAccessories() {
+  const fw = new THREE.Group();
+  fw.position.set(-17.5, 0, 0);
+  const disk = new THREE.Mesh(CY(5.5, 5.5, 1.1, SEG_HI), MAT.steelDark);
+  disk.rotation.z = Math.PI / 2; disk.castShadow = !isMobile; fw.add(disk);
+  const ring = new THREE.Mesh(CY(5.9, 5.9, 0.8, SEG_HI), MAT.steel);
+  ring.rotation.z = Math.PI / 2; ring.castShadow = !isMobile; fw.add(ring);
+  const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.48, 0.5), MAT.steel, 90);
+  teeth.castShadow = !isMobile;
+  const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tp = new THREE.Vector3(), ts = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < 90; i++) {
+    const a = i / 90 * Math.PI * 2;
+    tp.set(0, Math.cos(a) * 6.05, Math.sin(a) * 6.05);
+    tq.setFromEuler(new THREE.Euler(a, 0, 0));
+    tm.compose(tp, tq, ts); teeth.setMatrixAt(i, tm);
+  }
+  fw.add(teeth);
+  const fwHub = new THREE.Mesh(CY(2.2, 2.2, 3.4, 20), MAT.steelDark);
+  fwHub.rotation.z = Math.PI / 2; fwHub.position.x = 3.2; fw.add(fwHub);
+  engine.add(fw);
+  register(fw, {
+    id: 'flywheel', name: '飞轮', en: 'Flywheel', system: 'accessory',
+    spec: '90 齿 · 直径 <b>240 mm</b> · 双质量',
+    desc: '双质量飞轮，内置弧形弹簧阻尼器吸收扭振，齿圈用于起动机驱动。',
+    layer: LAYER.external, dir: new THREE.Vector3(-1, 0, 0), dist: 14
+  });
+
+  const dp = new THREE.Group();
+  dp.position.set(21.0, 0, 0);
+  // 曲轴前端：从机油封一直伸到减振皮带轮，避免皮带轮悬空
+  const nose = new THREE.Mesh(CY(1.55, 1.55, 6.6, 18), MAT.steel);
+  nose.rotation.z = Math.PI / 2; nose.position.x = -3.3; nose.castShadow = !isMobile; dp.add(nose);
+  const hub = new THREE.Mesh(CY(2.0, 2.0, 2.6, 20), MAT.machined);
+  hub.rotation.z = Math.PI / 2; hub.position.x = -0.4; hub.castShadow = !isMobile; dp.add(hub);
+  for (let k = 0; k < 4; k++) {
+    const pulley = new THREE.Mesh(CY(4.5 - k * 0.22, 4.5 - k * 0.22, 0.8, SEG_HI), MAT.steelDark);
+    pulley.rotation.z = Math.PI / 2; pulley.position.x = -0.9 + k * 0.8;
+    pulley.castShadow = !isMobile; dp.add(pulley);
+  }
+  const damper = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.75, 10, 28), MAT.rubber);
+  damper.rotation.y = Math.PI / 2; damper.position.x = -2.0; dp.add(damper);
+  engine.add(dp);
+  register(dp, {
+    id: 'damper', name: '扭转减振皮带轮', en: 'Torsional Damper Pulley', system: 'accessory',
+    spec: '4 槽 · 橡胶阻尼环',
+    desc: '硫化橡胶阻尼式减振器，抑制水平对置曲轴前端的扭转共振，同时驱动附件皮带。',
+    layer: LAYER.external, dir: new THREE.Vector3(1, 0, 0), dist: 18
+  });
+
+  const pan = new THREE.Group();
+  const panBody = new THREE.Mesh(RB(32, 4.2, 18, 0.9, isMobile ? 3 : 4), MAT.castDark);
+  panBody.position.set(0, CASE_BOT - 2.5, 0);
+  panBody.castShadow = !isMobile; panBody.receiveShadow = !isMobile; pan.add(panBody);
+  for (let i = 0; i < 3; i++) {
+    const rib = new THREE.Mesh(RB(0.9, 4.3, 18.4, 0.25, 2), MAT.cast);
+    rib.position.set(-10 + i * 10, CASE_BOT - 2.5, 0); pan.add(rib);
+  }
+  engine.add(pan);
+  register(pan, {
+    id: 'pan', name: '油底壳', en: 'Oil Pan', system: 'accessory',
+    spec: '铝合金铸造 · 集成回油腔',
+    desc: '水平对置发动机的油底壳扁平，配合挡板保证高横向加速度下的持续供油。',
+    layer: LAYER.cover, dir: new THREE.Vector3(0, -1, 0), dist: 22
+  });
+
+  const mb = new THREE.Group();
+  for (const x of MAIN_XS) {
+    const cap = new THREE.Mesh(RB(2.8, 3.6, 13.0, 0.6, 2), MAT.castDark);
+    cap.position.set(x, -4.5, 0);
+    cap.castShadow = !isMobile; mb.add(cap);
+    for (const s of [-1, 1]) {
+      const bolt = new THREE.Mesh(CY(0.3, 0.3, 0.8, 8), MAT.bolt);
+      bolt.rotation.x = Math.PI / 2; bolt.position.set(x, -4.5, s * 6.2); mb.add(bolt);
+    }
+  }
+  engine.add(mb);
+  register(mb, {
+    id: 'maincaps', name: '主轴承盖', en: 'Main Bearing Caps', system: 'crank',
+    spec: '<b>3 道</b> · 锻钢 · 横向拉紧',
+    desc: '锻钢主轴承盖，横向螺栓预紧以抑制高转速下的曲轴箱变形。',
+    layer: LAYER.crank, dir: new THREE.Vector3(0, -1, 0), dist: 12
+  });
+
+  const intakeBox = new THREE.Group();
+  intakeBox.position.set(0, 12, 0);
+  const box = new THREE.Mesh(RB(16, 4.0, 7, 0.7, isMobile ? 3 : 4), MAT.plasticGloss);
+  box.castShadow = !isMobile; box.receiveShadow = !isMobile; intakeBox.add(box);
+  const filter = new THREE.Mesh(RB(13, 2.8, 5.5, 0.35, 2), new THREE.MeshPhysicalMaterial({
+    color: 0x2a6a8c, metalness: 0.3, roughness: 0.6, transparent: true, opacity: 0.7,
+    clearcoat: 0.2, clearcoatRoughness: 0.5
+  }));
+  intakeBox.add(filter);
+  // 稳压腔：进气箱下方、左右支管汇合处（局部 y=-3.6 → 世界 y≈8.4）
+  const plenum = new THREE.Mesh(RB(14.5, 3.2, 8.5, 0.7, isMobile ? 3 : 4), MAT.plasticGloss);
+  plenum.position.set(0, -2.4, 0);
+  plenum.castShadow = !isMobile; intakeBox.add(plenum);
+  for (const side of [-1, 1]) {
+    const tb = new THREE.Mesh(CY(1.6, 1.6, 2.2, 18), MAT.machined);
+    tb.rotation.x = Math.PI / 2;
+    tb.position.set(side * 4, -1.4, side * 1.5);
+    intakeBox.add(tb);
+    const tbMotor = new THREE.Mesh(RB(1.2, 1.4, 1.8, 0.3, 2), MAT.plastic);
+    tbMotor.position.set(side * 4 + side * 1.2, -1.4, side * 1.5);
+    intakeBox.add(tbMotor);
+  }
+  engine.add(intakeBox);
+  register(intakeBox, {
+    id: 'airbox', name: '进气箱 + 节气门体', en: 'Air Box & Throttle Body', system: 'intake',
+    spec: '空气滤芯 · 电子节气门 <b>2 个</b>',
+    desc: '水平对置四缸的进气箱位于顶部中央，经空气滤芯后分两路进入双侧电子节气门。',
+    layer: LAYER.external, dir: new THREE.Vector3(0, 1, 0), dist: 18
+  });
+
+  for (const side of [-1, 1]) {
+    const mount = new THREE.Group();
+    mount.position.set(side * 13, -2.5, side * 10);
+    const arm = new THREE.Mesh(RB(2.8, 1.6, 3.6, 0.45, 2), MAT.castDark);
+    arm.castShadow = !isMobile; mount.add(arm);
+    const bushing = new THREE.Mesh(CY(1.2, 1.2, 2.0, 16), MAT.rubber);
+    bushing.rotation.z = Math.PI / 2; bushing.position.y = -1.2; mount.add(bushing);
+    const bolt = new THREE.Mesh(CY(0.35, 0.35, 1.4, 8), MAT.bolt);
+    bolt.rotation.z = Math.PI / 2; bolt.position.y = -2.4; mount.add(bolt);
+    engine.add(mount);
+    register(mount, {
+      id: `mount${side > 0 ? 'R' : 'L'}`, name: `机脚 · ${side > 0 ? '右' : '左'}`,
+      en: 'Engine Mount', system: 'accessory',
+      spec: '液压阻尼 · 橡胶衬套',
+      desc: '液压阻尼机脚，抑制水平对置布局特有的侧向振动。',
+      layer: LAYER.external, dir: new THREE.Vector3(0, -1, 0), dist: 9
+    });
+  }
+}
+
+buildBlockBase();
+buildCrank();
+buildPistons();
+buildRods();
+buildColumn(-1);
+buildColumn(1);
+buildTiming();
+buildFrontEnd();
+buildAccessories();
+
+/* ═══════ 静态网格合批 ═══════
+   每个零件内部按材质合并静态几何体：绘制调用从数百降到几十，
+   移动端收益最大。合批单元是"零件组"，所以整体平移/旋转/拆解的零件都能安全合并；
+   缸套（爆缸要单独换材质）与气门（每只独立升程）除外。 */
+const NO_BATCH = new Set(['cylindersL', 'cylindersR', 'valvetrainL', 'valvetrainR']);
+
+function batchStaticParts() {
+  const inv = new THREE.Matrix4(), m4 = new THREE.Matrix4();
+  const dropped = [];
+  let before = 0, after = 0;
+
+  for (const p of parts) {
+    if (NO_BATCH.has(p.id)) continue;
+    const root = p.group;
+    root.updateWorldMatrix(true, true);
+    inv.copy(root.matrixWorld).invert();
+
+    const own = [];
+    (function walk(obj) {
+      for (const c of obj.children) {
+        if (c.isMesh && !c.isInstancedMesh) {
+          if (c.userData.partMeta && c.userData.partMeta !== p) continue;
+          own.push(c);
+        } else if (!c.isMesh) {
+          walk(c);
+        }
+      }
+    })(root);
+
+    before += own.length;
+    if (own.length < 2) { after += own.length; continue; }
+
+    const buckets = new Map();
+    for (const m of own) {
+      if (!m.material || Array.isArray(m.material)) continue;
+      let list = buckets.get(m.material);
+      if (!list) buckets.set(m.material, list = []);
+      list.push(m);
+    }
+
+    let mergedAny = false;
+    for (const [mat, meshes] of buckets) {
+      if (meshes.length < 2) continue;
+      const geos = [];
+      for (const m of meshes) {
+        m.updateWorldMatrix(true, false);
+        m4.multiplyMatrices(inv, m.matrixWorld);
+        const g = m.geometry.clone().applyMatrix4(m4);
+        for (const name of Object.keys(g.attributes)) {
+          if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+        }
+        geos.push(g);
+      }
+      let hasIndex = false, hasPlain = false;
+      for (const g of geos) { if (g.index) hasIndex = true; else hasPlain = true; }
+      const list = (hasIndex && hasPlain) ? geos.map(g => (g.index ? g.toNonIndexed() : g)) : geos;
+      // 属性集合必须一致，否则 merge 会失败：缺 uv 的就整体去掉 uv
+      if (!list.every(g => g.attributes.uv)) {
+        for (const g of list) if (g.attributes.uv) g.deleteAttribute('uv');
+      }
+
+      const merged = mergeGeometries(list, false);
+      if (!merged) { console.warn('[batch] 合并失败：' + p.id); continue; }
+
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = !isMobile; mesh.receiveShadow = !isMobile;
+      mesh.userData.partMeta = p;
+      root.add(mesh);
+      for (const m of meshes) {
+        if (m.parent) m.parent.remove(m);
+        dropped.push(m.geometry);
+      }
+      for (const g of geos) dropped.push(g);
+      mergedAny = true;
+    }
+
+    if (mergedAny) {
+      const kept = [];
+      root.traverse(o => {
+        if (o.isMesh && !o.isInstancedMesh && o.userData.partMeta === p) kept.push([o, o.material]);
+      });
+      p.origMats = kept;
+    }
+    after += p.origMats.length;
+  }
+
+  // 只释放已无引用的几何体（clone() 共享的几何体不能误删）
+  const used = new Set();
+  engine.traverse(o => { if (o.isMesh && o.geometry) used.add(o.geometry); });
+  for (const g of dropped) if (!used.has(g)) g.dispose();
+
+  console.log('[batch] 网格 ' + before + ' → ' + after + '（绘制调用大幅下降）');
+}
+batchStaticParts();
+
+
+/* ═══════ 点火辉光 ═══════ */
+const glowTex = makeTex(64, (g, s) => {
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,230,180,1)');
+  gr.addColorStop(0.25, 'rgba(255,150,60,0.85)');
+  gr.addColorStop(0.6, 'rgba(255,80,20,0.25)');
+  gr.addColorStop(1, 'rgba(255,50,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+}, true);
+
+const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffaa55, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 2; i++) {
+    const sp = new THREE.Sprite(glowMat.clone());
+    sp.position.set(XS[i], 0, side * (HEAD_Z_INNER + 2.0));
+    sp.scale.set(5, 5, 1); sp.material.opacity = 0;
+    scene.add(sp);
+    engineDyn.ignitionSprites.push({ sprite: sp, side, cyl: cylOf(side, i), life: 0 });
+  }
+}
+const ignitionLight = new THREE.PointLight(0xff8844, 0, 35, 2);
+ignitionLight.position.set(0, 4, 0);
+scene.add(ignitionLight);
+
+/* ═══════ 后处理 ═══════
+   移动端预算：去掉 Bloom（3 次降采样 + 模糊），只保留一个轮廓通道；
+   桌面端保留 Bloom + 选中/悬停两条轮廓。 */
+const composer = new EffectComposer(renderer);
+composer.setSize(innerWidth, innerHeight);
+composer.setPixelRatio(PR);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.42, 1.02);
+if (!isMobile) composer.addPass(bloomPass);
+const outlineSel = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
+outlineSel.edgeStrength = 4.2; outlineSel.visibleEdgeColor.set(0xff6a2a);
+composer.addPass(outlineSel);
+let outlineHover = null;
+if (!isMobile) {
+  outlineHover = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
+  outlineHover.edgeStrength = 2.4; outlineHover.visibleEdgeColor.set(0x3aa0ff);
+  composer.addPass(outlineHover);
+}
+composer.addPass(new OutputPass());
+
+/* ═══════ 状态 ═══════ */
+const state = {
+  explode: 0, explodeAnim: -1,
+  step: 0, stepProg: 0, stepTarget: 0, stepActive: false,
+  xray: true, colorMode: false,
+  running: false, rpm: 0, rpmTarget: 0,
+  sliderThrottle: 0, holdThrottle: 0, holdTarget: 0, throttle: 0,
+  crankAngle: 0, selected: null, hovered: null, focusTarget: null,
+  tour: -1, sound: false, intro: true, camTween: null,
+  redlineTimer: 0, broken: false, blowupFlash: 0, blowupStep: -1,
+  brokenCylPos: new THREE.Vector3()
+};
+
+/* ═══════ 获取损坏缸世界位置 ═══════ */
+function getBrokenCylWorldPos() {
+  const cylGrpMeta = parts.find(p => p.id === `cylinders${BROKEN_SIDE > 0 ? 'R' : 'L'}`);
+  const grpPos = cylGrpMeta ? cylGrpMeta.group.position : new THREE.Vector3();
+  return new THREE.Vector3(
+    cylX(BROKEN_CYL) + grpPos.x,
+    grpPos.y,
+    BROKEN_SIDE * CYL_Z_CENTER + grpPos.z
+  );
+}
+
+/* ═══════ 射线拾取 ═══════ */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let pointerDownPos = { x: 0, y: 0 };
+const pickables = [];
+function rebuildPickables() {
+  pickables.length = 0;
+  engine.traverseVisible(o => { if (o.isMesh || o.isInstancedMesh) pickables.push(o); });
+}
+rebuildPickables();
+
+function getPartAt(cx, cy) {
+  pointer.x = (cx / innerWidth) * 2 - 1;
+  pointer.y = -(cy / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  for (const h of hits) if (h.object.userData.partMeta) return h.object.userData.partMeta;
+  return null;
+}
+/* ═══════ 外部资源管线 ═══════
+   目录约定（相对本页）：
+     assets/manifest.json        资源清单（可选；缺失则全部走程序化资源）
+     assets/models/*.glb|gltf    零件模型，按零件 id 替换；__engine 为整机替换
+     assets/textures/*           材质贴图，按 MAT 键名覆盖 map/roughnessMap/bumpMap…
+     assets/hdri/*.hdr|exr       环境光照（PMREM）
+     assets/audio/*.wav|mp3|ogg  音频采样（引擎循环 + 点火 / 爆缸单次）
+   manifest.json 不存在或任一项加载失败时，对应部分自动退回内置程序化实现。 */
+const ASSET_BASE = 'assets/';
+const AssetPipeline = {
+  manifest: null,
+  settled: false,
+  total: 0, done: 0,
+  status: '检测外部资源…',
+  audioBuffers: {},
+  loaded: { models: 0, textures: 0, hdri: false, audio: 0 },
+
+  bump(label) {
+    this.done++;
+    this.status = `外部资源 ${Math.min(this.done, this.total)}/${this.total} · ${label}`;
+  },
+
+  async boot() {
+    try {
+      await Promise.race([this.run(), new Promise(r => setTimeout(r, 8000))]);
+    } catch (e) {
+      console.warn('[assets] 资源加载中断，保留已就绪部分', e && e.message);
+    } finally {
+      this.settled = true;
+      rebuildPickables();
+      refreshMaterials();
+      this.summarize();
+    }
+  },
+
+  async run() {
+    let man;
+    try {
+      const res = await fetch(ASSET_BASE + 'manifest.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      man = await res.json();
+    } catch (e) {
+      console.info('[assets] 未检测到 assets/manifest.json —— 使用内置程序化几何 / 贴图 / 合成音效');
+      this.status = '程序化资源';
+      return;
+    }
+    this.manifest = man;
+
+    const jobs = [];
+    const push = (label, promise) => {
+      this.total++;
+      jobs.push(promise.then(v => this.bump(label)).catch(e => {
+        this.bump(label + ' 失败');
+        console.warn('[assets] ' + label + ' 加载失败：' + (e && e.message));
+      }));
+    };
+
+    if (man.hdri) push('HDRI', this.loadEnvironment(man.hdri, man.environment || {}));
+    for (const key of Object.keys(man.textures || {})) push('贴图 ' + key, this.loadMaterialTextures(key, man.textures[key]));
+    const models = man.models || {};
+    if (models.__engine) push('整机模型', this.loadEngineModel(models.__engine));
+    for (const id of Object.keys(models)) {
+      if (id === '__engine') continue;
+      push('模型 ' + id, this.loadPartModel(id, models[id]));
+    }
+    if (man.audio) push('音频采样', this.loadAudio(man.audio));
+
+    await Promise.all(jobs);
+  },
+
+  /* ── HDRI：替换 PMREM 环境光照 ── */
+  async loadEnvironment(url, opt) {
+    const ext = String(url).split('.').pop().toLowerCase();
+    let loader;
+    if (ext === 'exr') {
+      const m = await import('three/addons/loaders/EXRLoader.js');
+      loader = new m.EXRLoader();
+    } else {
+      const m = await import('three/addons/loaders/RGBELoader.js');
+      loader = new m.RGBELoader();
+    }
+    const tex = await loader.loadAsync(ASSET_BASE + url);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    const env = pmrem.fromEquirectangular(tex).texture;
+    scene.environment = env;
+    if (opt.background) scene.background = tex;
+    if (typeof opt.exposure === 'number') renderer.toneMappingExposure = opt.exposure;
+    if (typeof opt.intensity === 'number' && 'environmentIntensity' in scene) scene.environmentIntensity = opt.intensity;
+    this.loaded.hdri = true;
+    return tex;
+  },
+
+  /* ── 贴图：按 MAT 键名覆盖各通道 ── */
+  async loadMaterialTextures(key, entry) {
+    const target = MAT[key];
+    if (!target) throw new Error('未知材质键名：' + key);
+    const slots = ['map', 'roughnessMap', 'metalnessMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap'];
+    const loader = new THREE.TextureLoader();
+    let count = 0;
+    for (const slot of slots) {
+      const url = entry && entry[slot];
+      if (!url) continue;
+      const tex = await loader.loadAsync(ASSET_BASE + url);
+      tex.colorSpace = (slot === 'map' || slot === 'emissiveMap') ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = isMobile ? 4 : 8;
+      const rep = entry.repeat;
+      if (rep) tex.repeat.set(rep[0], rep[1]);
+      if (entry.offset) tex.offset.set(entry.offset[0], entry.offset[1]);
+      target[slot] = tex;
+      count++;
+    }
+    if (entry.normalScale != null) target.normalScale = new THREE.Vector2(entry.normalScale, entry.normalScale);
+    target.needsUpdate = true;
+    this.loaded.textures += count;
+    refreshMaterials();
+    return count;
+  },
+
+  /* ── 模型：按零件 id 替换程序化几何 ── */
+  async loadPartModel(id, entry) {
+    const cfg = typeof entry === 'string' ? { url: entry } : (entry || {});
+    const meta = parts.find(p => p.id === id);
+    if (!meta) throw new Error('未知零件 id：' + id);
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + cfg.url);
+    const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+    if (!root) throw new Error('模型内容为空：' + cfg.url);
+
+    // 以现有程序化几何的局部包围盒为基准（组本身无旋转缩放，把组归零即可得到局部盒）
+    const saved = meta.group.position.clone();
+    meta.group.position.set(0, 0, 0);
+    meta.group.updateMatrixWorld(true);
+    const pbox = new THREE.Box3().setFromObject(meta.group);
+    const pcenter = pbox.getCenter(new THREE.Vector3());
+    const psize = pbox.getSize(new THREE.Vector3());
+    meta.group.position.copy(saved);
+
+    for (const [m] of meta.origMats) m.visible = false;
+
+    if (cfg.rotation) root.rotation.set(cfg.rotation[0] || 0, cfg.rotation[1] || 0, cfg.rotation[2] || 0);
+    meta.group.add(root);
+
+    if (cfg.scale) {
+      root.scale.setScalar(cfg.scale);
+    } else if (cfg.fit !== false) {
+      root.updateMatrixWorld(true);
+      const ms = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+      const partMax = Math.max(psize.x, psize.y, psize.z);
+      const modelMax = Math.max(ms.x, ms.y, ms.z, 1e-6);
+      const s = partMax / modelMax;
+      if (isFinite(s) && s > 0) root.scale.multiplyScalar(s);
+    }
+    if (cfg.position) {
+      root.position.fromArray(cfg.position);
+    } else if (cfg.fit !== false) {
+      meta.group.position.set(0, 0, 0);
+      meta.group.updateMatrixWorld(true);
+      const c = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
+      meta.group.position.copy(saved);
+      root.position.add(pcenter.clone().sub(c));
+    }
+
+    let meshes = 0;
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = !isMobile; o.receiveShadow = !isMobile;
+      o.userData.partMeta = meta;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mt of mats) if (mt && 'envMapIntensity' in mt) mt.envMapIntensity = 1.0;
+      meta.origMats.push([o, o.material]);
+      meshes++;
+    });
+    this.loaded.models++;
+    console.info('[assets] 模型已替换：' + id + '（' + meshes + ' 个网格）');
+    rebuildPickables(); refreshMaterials();
+    return meshes;
+  },
+
+  /* ── 整机模型：隐藏全部程序化零件，按名称把节点接管为可拾取零件 ── */
+  async loadEngineModel(entry) {
+    const cfg = typeof entry === 'string' ? { url: entry } : (entry || {});
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + cfg.url);
+    const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+    if (!root) throw new Error('整机模型内容为空：' + cfg.url);
+
+    engine.add(root);
+    if (cfg.scale) root.scale.setScalar(cfg.scale);
+    if (cfg.rotation) root.rotation.set(cfg.rotation[0] || 0, cfg.rotation[1] || 0, cfg.rotation[2] || 0);
+    if (cfg.position) root.position.fromArray(cfg.position);
+
+    for (const p of parts) p.group.visible = false;
+
+    const byId = new Map(parts.map(p => [p.id, p]));
+    const adopted = new Set();
+    root.traverse(o => {
+      const meta = byId.get(o.name);
+      if (!meta || adopted.has(meta.id)) return;
+      adopted.add(meta.id);
+      o.visible = true;
+      meta.group = o;
+      meta.basePos = o.position.clone();
+      meta.origMats = [];
+      o.traverse(m => {
+        if (!m.isMesh) return;
+        m.userData.partMeta = meta;
+        meta.origMats.push([m, m.material]);
+      });
+    });
+    this.loaded.models++;
+    console.info('[assets] 整机模型已载入，按名称接管 ' + adopted.size + '/' + parts.length + ' 个零件');
+    rebuildPickables(); refreshMaterials();
+    return adopted.size;
+  },
+
+  /* ── 音频采样：只取回 ArrayBuffer，等 AudioContext 就绪后再解码 ── */
+  async loadAudio(map) {
+    const names = Object.keys(map);
+    const jobs = names.map(async name => {
+      const entry = map[name];
+      const url = typeof entry === 'string' ? entry : (entry && entry.url);
+      if (!url) return;
+      const res = await fetch(ASSET_BASE + url);
+      if (!res.ok) throw new Error(name + ' HTTP ' + res.status);
+      this.audioBuffers[name] = {
+        arrayBuffer: await res.arrayBuffer(),
+        refRpm: (entry && entry.refRpm) || 900,
+        gain: (entry && entry.gain) != null ? entry.gain : 1
+      };
+      this.loaded.audio++;
+    });
+    await Promise.all(jobs);
+    // 若音频已在此之前开始播放（用户先点了声音），补挂采样
+    if (Audio2 && Audio2.ctx) Audio2.attachSamples();
+    return this.loaded.audio;
+  },
+
+  summarize() {
+    const m = this.manifest;
+    if (!m) return;
+    const bits = [];
+    if (this.loaded.hdri) bits.push('HDRI');
+    if (this.loaded.textures) bits.push(this.loaded.textures + ' 张贴图');
+    if (this.loaded.models) bits.push(this.loaded.models + ' 个模型');
+    if (this.loaded.audio) bits.push(this.loaded.audio + ' 段音频');
+    if (!bits.length) { console.warn('[assets] manifest 存在，但没有任何资源成功载入'); return; }
+    console.log('%c 外部资源已接入：' + bits.join(' / '), 'color:#4ade80');
+    toast('外部资源：' + bits.join(' · '), 2400);
+  }
+};
+
+/* 贴图 / 模型替换后，清掉材质缓存并重算当前显示模式 */
+function refreshMaterials() {
+  for (const p of parts) {
+    for (const [m] of p.origMats) {
+      const u = m.userData;
+      for (const k of ['_xrayMat', '_diagMat', '_sysMat']) {
+        if (u[k] && typeof u[k].dispose === 'function') u[k].dispose();
+        delete u[k];
+      }
+      delete u._xrayBase;
+    }
+  }
+  if (state.colorMode) applyColorMode(); else applyXray();
+}
+/* ═══════ 音频（同前） ═══════ */
+const Audio2 = {
+  ctx: null, ready: false, master: null, comp: null,
+  osc1: null, osc2: null, osc3: null, oscGain: null,
+  shaper: null, driveGain: null,
+  eq1: null, eq2: null, eq3: null, lp: null,
+  noiseBuf: null,
+  exhaustSrc: null, exhaustBp: null, exhaustGain: null,
+  intakeSrc: null, intakeBp: null, intakeGain: null,
+  mechSrc: null, mechHp: null, mechGain: null,
+  hissSrc: null, hissBp: null, hissGain: null,
+  amOsc: null, amGain: null,
+  running: false, _wasActive: false,
+  samples: {}, sampleMode: false, _nextPop: 0, sub: null, subGain: null, harm: null, harmGain: null,
+  engA: null, engB: null, engLP: null, engGain: null,
+
+  makePulseWave(ctx, rise, decay, N = 96) {
+    const re = new Float32Array(N), im = new Float32Array(N);
+    const samples = 4096, buf = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      const t = i / samples;
+      const p = (1 - Math.exp(-t / rise)) * Math.exp(-t / decay);
+      buf[i] = p + 0.4 * p * p * Math.sign(p || 1) + 0.12 * p * p * p;
+    }
+    for (let k = 1; k < N; k++) {
+      let a = 0, b = 0;
+      for (let i = 0; i < samples; i++) {
+        const ph = 2 * Math.PI * k * i / samples;
+        a += buf[i] * Math.cos(ph); b += buf[i] * Math.sin(ph);
+      }
+      re[k] = (a / samples) * 2; im[k] = (b / samples) * 2;
+    }
+    return ctx.createPeriodicWave(re, im, { disableNormalization: false });
+  },
+
+  init() {
+    if (this.ctx) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.ctx = ctx;
+    const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); this.master = master;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 3.5;
+    comp.attack.value = 0.003; comp.release.value = 0.18; comp.connect(master); this.comp = comp;
+
+    const waveA = this.makePulseWave(ctx, 0.010, 0.032);
+    const waveB = this.makePulseWave(ctx, 0.014, 0.040);
+    const waveC = this.makePulseWave(ctx, 0.008, 0.028);
+    this.oscGain = ctx.createGain(); this.oscGain.gain.value = 0.22;
+    this.osc1 = ctx.createOscillator(); this.osc1.setPeriodicWave(waveA); this.osc1.detune.value = -6;
+    this.osc2 = ctx.createOscillator(); this.osc2.setPeriodicWave(waveB); this.osc2.detune.value = 0;
+    this.osc3 = ctx.createOscillator(); this.osc3.setPeriodicWave(waveC); this.osc3.detune.value = 6;
+
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(4096);
+    for (let i = 0; i < 4096; i++) {
+      const x = (i / 4095) * 2 - 1;
+      curve[i] = Math.tanh(3.8 * x) + 0.28 * x * x * Math.sign(x);
+    }
+    shaper.curve = curve; shaper.oversample = '4x'; this.shaper = shaper;
+    this.driveGain = ctx.createGain(); this.driveGain.gain.value = 1.2;
+
+    const eq1 = ctx.createBiquadFilter(); eq1.type = 'peaking'; eq1.Q.value = 5; eq1.gain.value = 10; eq1.frequency.value = 160;
+    const eq2 = ctx.createBiquadFilter(); eq2.type = 'peaking'; eq2.Q.value = 4.5; eq2.gain.value = 9; eq2.frequency.value = 420;
+    const eq3 = ctx.createBiquadFilter(); eq3.type = 'peaking'; eq3.Q.value = 3.5; eq3.gain.value = 7; eq3.frequency.value = 1100;
+    this.eq1 = eq1; this.eq2 = eq2; this.eq3 = eq3;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.6;
+    this.lp = lp;
+
+    this.osc1.connect(this.oscGain); this.osc2.connect(this.oscGain); this.osc3.connect(this.oscGain);
+    this.oscGain.connect(this.driveGain); this.driveGain.connect(this.shaper);
+    this.shaper.connect(eq1); eq1.connect(eq2); eq2.connect(eq3); eq3.connect(lp); lp.connect(comp);
+
+    const len = ctx.sampleRate * 2;
+    const nb = ctx.createBuffer(1, len, ctx.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < len; i++) nd[i] = Math.random() * 2 - 1;
+    this.noiseBuf = nb;
+
+    const mkNoise = (type, freq, q) => {
+      const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(comp); src.start();
+      return { src, f, g };
+    };
+
+    const n1 = mkNoise('bandpass', 260, 1.3); this.exhaustSrc = n1.src; this.exhaustBp = n1.f; this.exhaustGain = n1.g;
+    const n2 = mkNoise('bandpass', 1800, 1.0); this.hissSrc = n2.src; this.hissBp = n2.f; this.hissGain = n2.g;
+    const n3 = mkNoise('bandpass', 480, 1.5); this.intakeSrc = n3.src; this.intakeBp = n3.f; this.intakeGain = n3.g;
+    const n4 = mkNoise('highpass', 3200, 0.8); this.mechSrc = n4.src; this.mechHp = n4.f; this.mechGain = n4.g;
+
+    this.amOsc = ctx.createOscillator(); this.amOsc.type = 'sawtooth'; this.amOsc.frequency.value = 27;
+    this.amGain = ctx.createGain(); this.amGain.gain.value = 0;
+    this.amOsc.connect(this.amGain);
+    try { this.amGain.connect(this.exhaustGain.gain); this.amGain.connect(this.mechGain.gain); } catch (e) {}
+    this.amOsc.start();
+
+    this.osc1.start(); this.osc2.start(); this.osc3.start();
+
+    // 0.5 阶低频（曲轴一阶）与 2 阶泛音，补足等长头段四缸的厚度与亮度
+    this.sub = ctx.createOscillator();
+    this.sub.type = 'sine'; this.sub.frequency.value = 15;
+    this.subGain = ctx.createGain(); this.subGain.gain.value = 0;
+    this.sub.connect(this.subGain); this.subGain.connect(comp); this.sub.start();
+
+    this.harm = ctx.createOscillator();
+    this.harm.setPeriodicWave(waveA); this.harm.frequency.value = 30;
+    this.harmGain = ctx.createGain(); this.harmGain.gain.value = 0;
+    this.harm.connect(this.harmGain); this.harmGain.connect(this.driveGain); this.harm.start();
+
+    this.ready = true;
+    this.attachSamples();
+  },
+
+  /* 把 manifest 里的音频采样解码进 AudioContext（需在用户手势之后）
+     可重复调用：只解码新到的采样，音频晚于首次播放加载完成时也能补上 */
+  attachSamples() {
+    if (!this.ctx) return;
+    const recs = AssetPipeline.audioBuffers || {};
+    if (!this._decoded) this._decoded = new Set();
+    for (const name of Object.keys(recs)) {
+      if (this._decoded.has(name)) continue;
+      this._decoded.add(name);
+      const rec = recs[name];
+      if (!rec || !rec.arrayBuffer) continue;
+      this.ctx.decodeAudioData(rec.arrayBuffer.slice(0))
+        .then(buf => {
+          this.samples[name] = { buffer: buf, refRpm: rec.refRpm || 900, gain: rec.gain == null ? 1 : rec.gain };
+          if (name === 'engineIdle' || name === 'engineLoad') {
+            this.sampleMode = true;
+            this.startSampleEngine();
+          }
+        })
+        .catch(e => console.warn('[audio] 采样解码失败 ' + name + '：' + (e && e.message)));
+    }
+  },
+
+  /* 用采样循环替代振荡器合成：转速 → playbackRate，负荷 → 第二层增益 */
+  startSampleEngine() {
+    if (!this.ctx || this.engA || !this.samples.engineIdle) return;
+    const ctx = this.ctx;
+    this.engLP = ctx.createBiquadFilter();
+    this.engLP.type = 'lowpass'; this.engLP.frequency.value = 1800; this.engLP.Q.value = 0.8;
+    this.engGain = ctx.createGain(); this.engGain.gain.value = 0;
+    this.engLP.connect(this.engGain); this.engGain.connect(this.comp);
+    const mk = (rec, gain) => {
+      const src = ctx.createBufferSource();
+      src.buffer = rec.buffer; src.loop = true; src.playbackRate.value = 1;
+      const g = ctx.createGain(); g.gain.value = gain;
+      src.connect(g); g.connect(this.engLP); src.start();
+      return { src, gain: g };
+    };
+    this.engA = mk(this.samples.engineIdle, 1);
+    if (this.samples.engineLoad) this.engB = mk(this.samples.engineLoad, 0);
+    const now = ctx.currentTime;
+    if (this.oscGain) this.oscGain.gain.setTargetAtTime(0, now, 0.06);
+    for (const g of [this.exhaustGain, this.hissGain, this.intakeGain, this.mechGain, this.amGain]) {
+      if (g) g.gain.setTargetAtTime(0, now, 0.12);
+    }
+    console.info('[audio] 已切换到外部采样引擎声');
+  },
+
+  playSample(name, opt) {
+    if (!this.ctx || !this.samples[name]) return false;
+    const o = opt || {};
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.samples[name].buffer;
+    src.playbackRate.value = o.rate || 1;
+    const g = this.ctx.createGain();
+    g.gain.value = (o.gain == null ? 1 : o.gain) * (this.samples[name].gain || 1);
+    src.connect(g); g.connect(this.master);
+    src.start();
+    return true;
+  },
+
+  update(rpm, load, throttle, running) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    const f0 = Math.max(0.0001, rpm / 30);
+    const targetMaster = running ? clamp(0.16 + load * 0.36 + throttle * 0.26, 0, 0.7) : 0;
+    this.master.gain.setTargetAtTime(targetMaster, t, running ? 0.08 : 0.14);
+    if (!running && this.master.gain.value < 0.002) { this.running = false; return; }
+    this.running = true;
+
+    // 采样模式：整段循环 + playbackRate 跟随转速
+    if (this.sampleMode && this.engA) {
+      const ref = (this.samples.engineIdle && this.samples.engineIdle.refRpm) || 900;
+      const rate = clamp(rpm / ref, 0.35, 6);
+      this.engA.src.playbackRate.setTargetAtTime(rate, t, 0.04);
+      this.engA.gain.gain.setTargetAtTime(running ? 0.55 + throttle * 0.45 : 0, t, 0.12);
+      if (this.engB) {
+        this.engB.src.playbackRate.setTargetAtTime(rate, t, 0.04);
+        this.engB.gain.gain.setTargetAtTime(running ? 0.12 + load * 0.7 : 0, t, 0.12);
+      }
+      this.engLP.frequency.setTargetAtTime(900 + 2600 * throttle + rpm * 0.25, t, 0.1);
+      return;
+    }
+
+    const j = () => 1 + (Math.random() - 0.5) * 0.003;
+    this.osc1.frequency.setTargetAtTime(f0 * j(), t, 0.035);
+    this.osc2.frequency.setTargetAtTime(f0 * j(), t, 0.035);
+    this.osc3.frequency.setTargetAtTime(f0 * j(), t, 0.035);
+    this.driveGain.gain.setTargetAtTime(1.6 + throttle * 4.2 + load * 1.8, t, 0.07);
+    this.eq1.frequency.setTargetAtTime(160 + 0.02 * rpm, t, 0.1);
+    this.eq2.frequency.setTargetAtTime(420 + 0.08 * rpm, t, 0.1);
+    this.eq3.frequency.setTargetAtTime(1100 + 0.22 * rpm, t, 0.1);
+    this.lp.frequency.setTargetAtTime(2800 + 1.1 * rpm + 2600 * throttle, t, 0.1);
+    this.exhaustBp.frequency.setTargetAtTime(260 + 0.12 * rpm, t, 0.1);
+    this.exhaustGain.gain.setTargetAtTime(running ? 0.05 + throttle * 0.08 : 0, t, 0.1);
+    this.hissBp.frequency.setTargetAtTime(1800 + 0.5 * rpm, t, 0.1);
+    this.hissGain.gain.setTargetAtTime(running ? 0.02 + throttle * 0.04 : 0, t, 0.1);
+    this.intakeBp.frequency.setTargetAtTime(480 + 0.45 * rpm, t, 0.1);
+    this.intakeGain.gain.setTargetAtTime(running ? 0.018 + throttle * 0.14 : 0, t, 0.1);
+    this.mechHp.frequency.setTargetAtTime(3200 + 0.15 * rpm, t, 0.2);
+    this.mechGain.gain.setTargetAtTime(running ? 0.014 + load * 0.016 : 0, t, 0.1);
+    this.amOsc.frequency.setTargetAtTime(f0, t, 0.05);
+    this.amGain.gain.setTargetAtTime(running ? 0.02 + throttle * 0.035 : 0, t, 0.1);
+
+    // 曲轴基频（0.5 阶）只给一点点厚度：FA24 等长头段没有老 EJ 那种低频隆隆声
+    if (this.sub) {
+      this.sub.frequency.setTargetAtTime(f0 * 0.5, t, 0.08);
+      this.subGain.gain.setTargetAtTime(running ? 0.05 + load * 0.10 : 0, t, 0.15);
+    }
+    // 2 阶泛音：等长头段下四缸脉冲均匀，高频更"脆"
+    if (this.harm) {
+      this.harm.frequency.setTargetAtTime(f0 * 2, t, 0.04);
+      this.harmGain.gain.setTargetAtTime(running ? 0.015 + throttle * 0.07 : 0, t, 0.1);
+    }
+    // 收油回火：高转松油门时的零星爆鸣
+    if (running && throttle < 0.06 && rpm > 2200 && t > this._nextPop) {
+      this._nextPop = t + 0.06 + Math.random() * 0.22;
+      if (Math.random() < 0.4) this.pop(t);
+    }
+  },
+
+  /* 收油爆鸣：一小段带通噪声，带快速衰减包络 */
+  pop(t) {
+    if (!this.noiseBuf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    src.playbackRate.value = 0.8 + Math.random() * 0.7;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 150 + Math.random() * 460;
+    bp.Q.value = 1.1 + Math.random() * 1.7;
+    const g = this.ctx.createGain();
+    const amp = 0.05 + Math.random() * 0.1;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1 + Math.random() * 0.13);
+    src.connect(bp); bp.connect(g); g.connect(this.comp);
+    src.start(t, Math.random() * 1.2, 0.26);
+  },
+
+  setEnabled(on) {
+    if (on) { this.init(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+    else if (this.ctx) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+  },
+
+  playExplosion() {
+    if (!this.ctx) return;
+    if (this.playSample('blowup', { gain: 1.2 })) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const osc = ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.setValueAtTime(70, t);
+    osc.frequency.exponentialRampToValueAtTime(18, t + 0.9);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(1.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 1.5);
+    const noise = ctx.createBufferSource(); noise.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'lowpass';
+    bp.frequency.setValueAtTime(4000, t);
+    bp.frequency.exponentialRampToValueAtTime(220, t + 0.7);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.9, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+    noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+    noise.start(t); noise.stop(t + 1.1);
+  }
+};
+
+/* ═══════ 运动学 ═══════ */
+/* 每帧调用，避免返回对象分配 */
+function pistonStroke(delta) {
+  const d = delta * DEG;
+  const sn = Math.sin(d);
+  return CRANK_R * Math.cos(d) + Math.sqrt(ROD * ROD - CRANK_R * CRANK_R * sn * sn);
+}
+function pistonPos(delta) {
+  const d = delta * DEG;
+  const s = CRANK_R * Math.cos(d) + Math.sqrt(ROD * ROD - CRANK_R * CRANK_R * Math.sin(d) * Math.sin(d));
+  const cy = CRANK_R * Math.cos(d);
+  return { s, cy };
+}
+/* 曲拐销在世界坐标中的位置：θ=0 时销子位于该缸轴线上，随后绕 X 轴公转 */
+function pinPos(theta, cyl) {
+  const ign = cylAngle(cyl) * DEG;
+  const bank = cylBank(cyl);
+  const y0 = bank * CRANK_R * Math.sin(ign);
+  const z0 = bank * CRANK_R * Math.cos(ign);
+  const t = theta * DEG, c = Math.cos(t), sn = Math.sin(t);
+  return { y: y0 * c - z0 * sn, z: y0 * sn + z0 * c };
+}
+function valveLiftAt(crankDeg, cyl, isIntake) {
+  const ign = cylAngle(cyl);
+  const peak = ign + (isIntake ? -230 : 230);
+  let diff = (crankDeg - peak) * 0.5;
+  diff = ((diff + 180) % 360 + 360) % 360 - 180;
+  const dr = diff * DEG;
+  return VALVE_LIFT_MAX * Math.exp(-(dr * dr) / 0.48);
+}
+
+/* ═══════ 爆炸拆解 ═══════ */
+const STEP_NAMES = ['盖板与外部', '正时链系', '凸轮轴', '气门组', '缸盖 + 缸垫', '活塞连杆', '曲轴总成'];
+const STEP_LAYERS = [LAYER.cover, LAYER.chain, LAYER.chain, LAYER.valve, LAYER.head, LAYER.piston, LAYER.crank];
+
+function explodeFactorFor(meta) { return easeInOut(clamp((state.explode - meta.layer) / 0.42, 0, 1)); }
+function stepFactorFor(meta) {
+  if (!state.stepActive) return 0;
+  let idx = 0;
+  for (let i = 0; i < STEP_LAYERS.length; i++) if (meta.layer >= STEP_LAYERS[i] - 0.001) idx = i;
+  return easeInOut(clamp(state.stepProg - idx, 0, 1));
+}
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _q1 = new THREE.Quaternion(), _axisZ = new THREE.Vector3(0, 0, 1);
+
+function applyExplode() {
+  for (const p of parts) {
+    if (!p.group.visible || p.frozen) continue;
+    const f = Math.max(explodeFactorFor(p), stepFactorFor(p));
+    if (p._lastF === f) continue;          // 静止时跳过矩阵写入
+    p._lastF = f;
+    p.group.position.set(
+      p.basePos.x + p.dir.x * p.dist * f,
+      p.basePos.y + p.dir.y * p.dist * f,
+      p.basePos.z + p.dir.z * p.dist * f
+    );
+  }
+}
+
+/* ═══════ X-Ray / 着色 ═══════ */
+function partIsInternal(meta) {
+  const id = meta.id;
+  if (id === 'crank' || id === 'maincaps') return true;
+  if (id.startsWith('cam') || id.startsWith('piston') || id.startsWith('rod')) return true;
+  if (id.startsWith('valvetrain')) return true;
+  return false;
+}
+
+function applyXray() {
+  const on = state.xray;
+  for (const p of parts) {
+    for (const [m, mat] of p.origMats) {
+      if (m.userData._damaged) continue;
+      // 多材质网格（外部模型常见）不做克隆，避免把材质数组当单材质处理
+      if (Array.isArray(mat)) continue;
+      // 系统着色开启时以系统色为基色，保证「着色 + 透视」两种模式能叠加
+      const base = (state.colorMode && m.userData._sysMat) ? m.userData._sysMat : mat;
+      if (partIsInternal(p)) {
+        if (m.material !== base) m.material = base;
+        continue;
+      }
+      if (on) {
+        if (!m.userData._xrayMat || m.userData._xrayBase !== base) {
+          const mm = base.clone();
+          mm.transparent = true; mm.opacity = 0.10; mm.depthWrite = false; mm.side = THREE.DoubleSide;
+          m.userData._xrayMat = mm; m.userData._xrayBase = base;
+        }
+        m.material = m.userData._xrayMat;
+      } else {
+        m.material = base;
+      }
+    }
+  }
+  ground.visible = !on;
+  keyLight.castShadow = !on && !isMobile;
+}
+
+function applyDiagnosticXray() {
+  for (const p of parts) {
+    for (const [m, mat] of p.origMats) {
+      if (m.userData._damaged) continue;
+      if (Array.isArray(mat)) continue;
+      if (partIsInternal(p)) {
+        if (m.material !== mat) m.material = mat;
+      } else {
+        if (!m.userData._diagMat) {
+          const mm = mat.clone();
+          mm.transparent = true; mm.depthWrite = false; mm.side = THREE.DoubleSide;
+          m.userData._diagMat = mm;
+        }
+        m.userData._diagMat.opacity = 0.16;
+        m.material = m.userData._diagMat;
+      }
+    }
+  }
+  ground.visible = false;
+  keyLight.castShadow = false;
+}
+
+function applyColorMode() {
+  const on = state.colorMode;
+  for (const p of parts) {
+    const sys = SYSTEMS[p.system];
+    for (const [m, mat] of p.origMats) {
+      if (m.userData._damaged) continue;
+      if (on && sys) {
+        if (!m.userData._sysMat) m.userData._sysMat = new THREE.MeshStandardMaterial({
+          color: sys.color, metalness: 0.55, roughness: 0.45, emissive: new THREE.Color(sys.color).multiplyScalar(0.14)
+        });
+        m.material = m.userData._sysMat;
+      } else {
+        m.material = mat;
+      }
+    }
+  }
+  applyXray();
+  document.getElementById('legend').classList.toggle('show', on);
+}
+
+/* ═══════ 每帧运动 ═══════ */
+function updateEngineMotion(dt) {
+  if (state.broken) return;
+  const theta = state.crankAngle;
+  if (engineDyn.crankGroup) engineDyn.crankGroup.rotation.x = theta * DEG;
+  for (const c of engineDyn.cams) c.grp.rotation.x = theta * 0.5 * DEG;
+
+  for (const pd of engineDyn.pistons) {
+    if (pd.broken || !pd.grp.visible) continue;
+    const ign = cylAngle(pd.cyl);
+    const s = pistonStroke(theta - ign);
+    const meta = pd.grp.userData.partMeta;
+    const f = Math.max(explodeFactorFor(meta), stepFactorFor(meta));
+    pd.grp.position.set(cylX(pd.cyl), 0, pd.side * (s + meta.dist * f));
+    pd.grp.rotation.x = 0;
+  }
+
+  for (const rd of engineDyn.rods) {
+    if (rd.broken || !rd.grp.visible) continue;
+    const ign = cylAngle(rd.cyl);
+    const s = pistonStroke(theta - ign);
+    const pin = pinPos(theta, rd.cyl);
+    const meta = rd.grp.userData.partMeta;
+    const f = Math.max(explodeFactorFor(meta), stepFactorFor(meta));
+    const x = cylX(rd.cyl);
+    _v1.set(x, pin.y, pin.z);
+    _v2.set(x, 0, rd.side * (s + meta.dist * f));
+    _v3.addVectors(_v1, _v2).multiplyScalar(0.5);
+    _v2.sub(_v1).normalize();
+    rd.grp.position.copy(_v3);
+    _q1.setFromUnitVectors(_axisZ, _v2);
+    rd.grp.quaternion.copy(_q1);
+  }
+
+  for (const v of engineDyn.valveGroups) {
+    if (v.broken || !v.grp.visible) continue;
+    const lift = valveLiftAt(theta, v.cyl, v.camSide < 0);
+    // 升程为 0 时位置不变，跳过无谓的矩阵更新
+    if (lift < 1e-4 && !v.dirty) continue;
+    v.dirty = lift >= 1e-4;
+    v.grp.position.set(cylX(v.cyl) + v.off, v.baseY, v.baseZ - v.side * lift);
+  }
+
+  updateIgnition(dt);
+}
+
+/* ═══════ 点火 ═══════ */
+const cylChips = [];
+function updateIgnition(dt) {
+  if (state.broken) {
+    for (const s of engineDyn.ignitionSprites) { s.life = Math.max(0, s.life - dt * 3); s.sprite.material.opacity = s.life * 0.9; }
+    ignitionLight.intensity *= 0.86;
+    return;
+  }
+  const rpm = state.rpm;
+  if (rpm < 5) {
+    for (const s of engineDyn.ignitionSprites) { s.life = Math.max(0, s.life - dt * 3); s.sprite.material.opacity = s.life * 0.9; }
+    ignitionLight.intensity *= 0.86;
+    return;
+  }
+  const now = state.crankAngle, prev = state._prevAngle !== undefined ? state._prevAngle : now;
+  const events = [];
+  if (now >= prev) {
+    for (let cyc = 0; cyc < 2; cyc++) {
+      for (let n = 1; n <= 4; n++) {
+        const absIgn = cylAngle(n) + cyc * 720;
+        if (absIgn > prev && absIgn <= now) events.push(n);
+      }
+    }
+  } else {
+    for (let n = 1; n <= 4; n++) if (cylAngle(n) + 720 > prev && cylAngle(n) + 720 <= now + 720) events.push(n);
+  }
+  for (const cyl of events) fireCylinder(cyl);
+  for (const s of engineDyn.ignitionSprites) { s.life = Math.max(0, s.life - dt * 5); s.sprite.material.opacity = s.life * 0.95; }
+  ignitionLight.intensity = Math.max(ignitionLight.intensity * 0.82, Math.max(...engineDyn.ignitionSprites.map(s => s.life)) * 32);
+}
+function fireCylinder(cyl) {
+  const side = cylBank(cyl);
+  const idx = cylIndex(cyl);
+  const pos = new THREE.Vector3(XS[idx], 0, side * (HEAD_Z_INNER + 2.0));
+  for (const s of engineDyn.ignitionSprites) if (s.cyl === cyl && s.side === side) { s.life = 1; s.sprite.position.copy(pos); }
+  ignitionLight.position.copy(pos); ignitionLight.intensity = 40;
+  const chip = cylChips.find(c => c.num === cyl);
+  if (chip) { chip.el.classList.add('fire'); chip.t = 0.2; }
+}
+
+/* ═══════ 相机补间 ═══════ */
+function tweenCamera(toPos, toTarget, dur) {
+  state.camTween = { fromPos: camera.position.clone(), toPos: toPos.clone(), fromTarget: controls.target.clone(), toTarget: toTarget.clone(), t: 0, dur };
+}
+function updateCameraTween(dt) {
+  const tw = state.camTween; if (!tw) return;
+  tw.t += dt; const k = clamp(tw.t / tw.dur, 0, 1), e = easeInOut(k);
+  camera.position.lerpVectors(tw.fromPos, tw.toPos, e);
+  controls.target.lerpVectors(tw.fromTarget, tw.toTarget, e);
+  if (k >= 1) state.camTween = null;
+}
+function focusOnPart(meta) {
+  const box = new THREE.Box3().setFromObject(meta.group);
+  if (box.isEmpty()) return;
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  let dist = clamp(Math.max(sphere.radius, 2.5) / Math.sin(camera.fov * DEG / 2) * 1.5, 8, 120);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  tweenCamera(sphere.center.clone().add(dir.multiplyScalar(dist)), sphere.center, 0.8);
+  state.focusTarget = meta; document.getElementById('backBtn').classList.add('show');
+}
+function exitFocus() {
+  state.focusTarget = null; document.getElementById('backBtn').classList.remove('show');
+  tweenCamera(new THREE.Vector3(48, 32, 62), new THREE.Vector3(0, 5, 0), 0.8);
+}
+
+/* ═══════ 讲解特效（跟随损坏缸位置） ═══════ */
+const Fx = {
+  group: new THREE.Group(),
+  items: [],
+  t: 0,
+  init() { scene.add(this.group); },
+
+  clear() {
+    for (const it of this.items) {
+      const obj = it.mesh || it.sprite;
+      if (obj) {
+        this.group.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      }
+    }
+    this.items = [];
+  },
+
+  makeArrow(mat, length = 2.4) {
+    const g = new THREE.Group();
+    const headH = length * 0.35;
+    const shaftH = length * 0.65;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, headH, 10), mat);
+    head.rotation.x = Math.PI;
+    head.position.y = -headH / 2;
+    g.add(head);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, shaftH, 8), mat);
+    shaft.position.y = shaftH / 2;
+    g.add(shaft);
+    return g;
+  },
+
+  gravity() {
+    const c = state.brokenCylPos;
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xff4a2a, transparent: true, opacity: 0.9, depthTest: false });
+    const zOffsets = [-4.5, -2.0, 0.5, 3.0, 5.5];
+    for (let i = 0; i < zOffsets.length; i++) {
+      const arr = this.makeArrow(arrowMat, 2.2);
+      arr.position.set(c.x + 5.0, c.y + 5.5, c.z + zOffsets[i]);
+      arr.renderOrder = 999;
+      this.group.add(arr);
+      this.items.push({ mesh: arr, type: 'arrowDown', phase: i * 0.28 });
+    }
+    const wearMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.16, depthTest: false, side: THREE.DoubleSide });
+    const wearZone = new THREE.Mesh(CY(BORE_R - 0.15, BORE_R - 0.15, 1.2, isMobile ? 22 : 32, true), wearMat);
+    wearZone.rotation.x = Math.PI / 2;
+    wearZone.position.set(c.x, c.y - 3.0, c.z);
+    wearZone.renderOrder = 996;
+    this.group.add(wearZone);
+    this.items.push({ mesh: wearZone, type: 'wearZone' });
+    const ovalPts = [];
+    const ovalCurve = new THREE.EllipseCurve(0, 0, BORE_R + 0.2, (BORE_R + 0.2) * 0.55, 0, Math.PI * 2, false, 0);
+    for (let i = 0; i < 64; i++) ovalPts.push(ovalCurve.getPoint(i / 64));
+    const oval3D = new THREE.CatmullRomCurve3(ovalPts.map(p => new THREE.Vector3(p.x, 0, p.y)));
+    const ovalMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(oval3D, isMobile ? 56 : 80, 0.06, 5, true),
+      new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.85, depthTest: false })
+    );
+    ovalMesh.position.set(c.x, c.y - 3.5, c.z);
+    ovalMesh.rotation.x = Math.PI / 2;
+    ovalMesh.renderOrder = 997;
+    this.group.add(ovalMesh);
+    this.items.push({ mesh: ovalMesh, type: 'wearOval' });
+  },
+
+  oil() {
+    const c = state.brokenCylPos;
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.9, depthTest: false });
+    const count = isMobile ? 5 : 8;
+    for (let i = 0; i < count; i++) {
+      const dropGrp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), dropMat);
+      body.scale.set(0.85, 1.25, 0.85);
+      dropGrp.add(body);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 8), dropMat);
+      tail.position.y = 0.28;
+      dropGrp.add(tail);
+      dropGrp.position.set(
+        c.x + (Math.random() - 0.5) * 7,
+        c.y + 5.5 + Math.random() * 1.8,
+        c.z + (Math.random() - 0.5) * 10
+      );
+      dropGrp.renderOrder = 999;
+      this.group.add(dropGrp);
+      this.items.push({ mesh: dropGrp, type: 'drop', speed: 2.2 + Math.random() * 2.0 });
+    }
+    const dryMat = new THREE.MeshBasicMaterial({ color: 0xff2010, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide });
+    const dryArc = new THREE.Mesh(
+      new THREE.TorusGeometry(BORE_R + 0.35, 0.09, 6, isMobile ? 28 : 42, Math.PI * 0.65),
+      dryMat
+    );
+    dryArc.position.set(c.x, c.y + 2.8, c.z);
+    dryArc.rotation.x = Math.PI / 2;
+    dryArc.rotation.z = Math.PI * 0.15;
+    dryArc.renderOrder = 998;
+    this.group.add(dryArc);
+    this.items.push({ mesh: dryArc, type: 'dryArc' });
+  },
+
+  heat() {
+    const c = state.brokenCylPos;
+    const ovalCount = isMobile ? 2 : 3;
+    for (let k = 0; k < ovalCount; k++) {
+      const ovalPts = [];
+      const ovalCurve = new THREE.EllipseCurve(0, 0, BORE_R + 0.9 + k * 0.14, (BORE_R + 0.9 + k * 0.14) * 0.72, 0, Math.PI * 2, false, 0);
+      for (let i = 0; i < 64; i++) ovalPts.push(ovalCurve.getPoint(i / 64));
+      const oval3D = new THREE.CatmullRomCurve3(ovalPts.map(p => new THREE.Vector3(p.x, 0, p.y)));
+      const om = new THREE.Mesh(
+        new THREE.TubeGeometry(oval3D, isMobile ? 56 : 80, 0.055, 5, true),
+        new THREE.MeshBasicMaterial({ color: 0xff5030, transparent: true, opacity: 0.7, depthTest: false })
+      );
+      om.position.set(c.x, c.y, c.z);
+      om.rotation.x = Math.PI / 2;
+      om.renderOrder = 999;
+      this.group.add(om);
+      this.items.push({ mesh: om, type: 'heatOval', phase: k * 0.3 });
+    }
+    const heatGlow = new THREE.PointLight(0xff4020, 2.2, 20, 2);
+    heatGlow.position.set(c.x, c.y, c.z);
+    this.group.add(heatGlow);
+    this.items.push({ mesh: heatGlow, type: 'heatLight' });
+    const rayCount = isMobile ? 6 : 10;
+    const rayMat = new THREE.MeshBasicMaterial({ color: 0xff8050, transparent: true, opacity: 0.7, depthTest: false });
+    for (let i = 0; i < rayCount; i++) {
+      const a = i / rayCount * Math.PI * 2;
+      const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 4), rayMat);
+      ray.position.set(c.x + Math.cos(a) * (BORE_R + 1.6), c.y, c.z + Math.sin(a) * (BORE_R + 1.6));
+      ray.rotation.z = Math.PI / 2;
+      ray.rotation.y = -a;
+      ray.renderOrder = 998;
+      this.group.add(ray);
+      this.items.push({ mesh: ray, type: 'heatRay', phase: i * 0.2 });
+    }
+  },
+
+  knock() {
+    const c = state.brokenCylPos;
+    const ringCount = isMobile ? 3 : 5;
+    for (let k = 0; k < ringCount; k++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffcc44, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.05, isMobile ? 28 : 44), mat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(c.x, c.y + 0.5, c.z);
+      ring.renderOrder = 999;
+      this.group.add(ring);
+      this.items.push({ mesh: ring, type: 'knockRing', phase: k * 0.16 });
+    }
+    const coreMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffdd66, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    const core = new THREE.Sprite(coreMat);
+    core.position.set(c.x, c.y + 0.5, c.z);
+    core.scale.set(4, 4, 1);
+    this.group.add(core);
+    this.items.push({ sprite: core, type: 'knockCore' });
+  },
+
+  update(dt) {
+    this.t += dt;
+    for (const it of this.items) {
+      if (it.type === 'arrowDown') {
+        const cycle = 2.4;
+        const local = ((this.t + it.phase) % cycle) / cycle;
+        it.mesh.position.y = state.brokenCylPos.y + lerp(6.0, -3.0, local);
+        it.mesh.visible = local < 0.82;
+        const fade = local < 0.15 ? local / 0.15 : local > 0.55 ? (0.82 - local) / 0.27 : 1;
+        it.mesh.traverse(o => { if (o.isMesh) o.material.opacity = Math.max(0, Math.min(1, fade)) * 0.9; });
+      } else if (it.type === 'wearZone') {
+        it.mesh.material.opacity = 0.13 + Math.sin(this.t * 2) * 0.06;
+      } else if (it.type === 'wearOval') {
+        it.mesh.material.opacity = 0.55 + Math.sin(this.t * 3) * 0.28;
+      } else if (it.type === 'drop') {
+        it.mesh.position.y -= it.speed * dt;
+        if (it.mesh.position.y < state.brokenCylPos.y + 2.8) {
+          it.mesh.position.y = state.brokenCylPos.y + 6.0 + Math.random() * 1.2;
+          it.mesh.position.x = state.brokenCylPos.x + (Math.random() - 0.5) * 7;
+          it.mesh.position.z = state.brokenCylPos.z + (Math.random() - 0.5) * 10;
+        }
+      } else if (it.type === 'dryArc') {
+        it.mesh.material.opacity = 0.55 + Math.sin(this.t * 4) * 0.35;
+      } else if (it.type === 'heatOval') {
+        it.mesh.material.opacity = 0.45 + Math.sin(this.t * 1.8 + it.phase) * 0.35;
+      } else if (it.type === 'heatLight') {
+        it.mesh.intensity = 2 + Math.sin(this.t * 6) * 0.8;
+      } else if (it.type === 'heatRay') {
+        it.mesh.material.opacity = 0.4 + Math.sin(this.t * 5 + it.phase) * 0.35;
+        it.mesh.scale.y = 0.8 + Math.sin(this.t * 3 + it.phase) * 0.3;
+      } else if (it.type === 'knockRing') {
+        const cycle = 1.4;
+        const local = ((this.t + it.phase) % cycle) / cycle;
+        const sc = 0.3 + local * 6;
+        it.mesh.scale.setScalar(sc);
+        it.mesh.material.opacity = Math.max(0, (1 - local) * 0.9);
+      } else if (it.type === 'knockCore') {
+        const pulse = 0.7 + Math.sin(this.t * 14) * 0.35;
+        it.sprite.scale.setScalar(3 + pulse * 1.8);
+        it.sprite.material.opacity = 0.55 + pulse * 0.35;
+      }
+    }
+  }
+};
+Fx.init();
+/* ═══════ 爆缸系统（位置跟随损坏缸） ═══════ */
+const _m4 = new THREE.Matrix4();
+const _q4 = new THREE.Quaternion();
+const _s4 = new THREE.Vector3();
+
+const Blowup = {
+  debrisInst: null, debrisData: [],
+  sparkPoints: null, sparkData: [],
+  smokePoints: null, smokeData: [],
+  edgeLines: null,
+  blast: null,
+  t: 0,
+  active: false,
+
+  createDebris(cyl, side) {
+    const origin = state.brokenCylPos.clone();
+    const count = isMobile ? 24 : 38;
+    const geo = new THREE.TetrahedronGeometry(1);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x50565e, metalness: 1.0, roughness: 0.4,
+      transparent: true, opacity: 1.0
+    });
+    const inst = new THREE.InstancedMesh(geo, mat, count);
+    inst.frustumCulled = false;
+    inst.castShadow = false;
+    scene.add(inst);
+    this.debrisInst = inst;
+    this.debrisData = [];
+    for (let i = 0; i < count; i++) {
+      const sz = 0.15 + Math.random() * 0.65;
+      const pos = origin.clone();
+      pos.x += (Math.random() - 0.5) * 1.3;
+      pos.y += (Math.random() - 0.5) * 1.3;
+      pos.z += side * (Math.random() - 0.5) * 1.8;
+      const vel = new THREE.Vector3(
+        (Math.random() - 0.5) * 24,
+        (Math.random() - 0.35) * 20,
+        side * (5 + Math.random() * 20)
+      );
+      const angVel = new THREE.Vector3(
+        (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12
+      );
+      const rot = new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      this.debrisData.push({ pos, vel, angVel, rot, scale: sz, life: 5 + Math.random() * 3, maxLife: 8 });
+    }
+  },
+
+  /* 通用粒子：每颗粒子独立的尺寸与透明度，比 PointsMaterial 的全局 size 可控得多 */
+  _makePoints(count, tex, color, blending) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const size = new Float32Array(count);
+    const alpha = new Float32Array(count);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: tex }, uColor: { value: new THREE.Color(color) }, uScale: { value: 900 } },
+      vertexShader: `
+        attribute float aSize; attribute float aAlpha;
+        uniform float uScale;
+        varying float vAlpha;
+        void main() {
+          vAlpha = aAlpha;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * uScale / max(-mv.z, 0.001);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform sampler2D uMap; uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          vec4 t = texture2D(uMap, gl_PointCoord);
+          gl_FragColor = vec4(uColor, 1.0) * t * vAlpha;
+          if (gl_FragColor.a < 0.01) discard;
+        }`,
+      transparent: true, depthWrite: false, blending
+    });
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    scene.add(points);
+    return { points, pos, size, alpha };
+  },
+
+  createSparks(cyl, side) {
+    const count = isMobile ? 26 : 48;
+    const origin = state.brokenCylPos.clone();
+    const sys = this._makePoints(count, glowTex, 0xffc45a, THREE.AdditiveBlending);
+    this.sparkPoints = sys.points;
+    this.sparkSys = sys;
+    this.sparkData = [];
+    for (let i = 0; i < count; i++) {
+      sys.pos[i * 3] = origin.x; sys.pos[i * 3 + 1] = origin.y; sys.pos[i * 3 + 2] = origin.z;
+      const speed = 9 + Math.random() * 26;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      this.sparkData.push({
+        pos: origin.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2)),
+        vel: new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta) * speed,
+          Math.abs(Math.cos(phi)) * speed * 0.85 + 5,
+          side * (4 + Math.sin(phi) * Math.sin(theta) * speed * 0.55)
+        ),
+        life: 0.7 + Math.random() * 1.1,
+        maxLife: 1.8,
+        size: 0.35 + Math.random() * 0.75,
+        bounced: false
+      });
+    }
+  },
+
+  createSmoke(cyl, side) {
+    const count = isMobile ? 16 : 26;
+    const origin = state.brokenCylPos.clone();
+    origin.z += side * 1.6;
+    const smokeTex = makeTex(64, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+      gr.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }, false);
+    const sys = this._makePoints(count, smokeTex, 0x3d3835, THREE.NormalBlending);
+    this.smokePoints = sys.points;
+    this.smokeSys = sys;
+    this.smokeData = [];
+    for (let i = 0; i < count; i++) {
+      sys.pos[i * 3] = origin.x + (Math.random() - 0.5) * 2.4;
+      sys.pos[i * 3 + 1] = origin.y + (Math.random() - 0.5) * 2.4;
+      sys.pos[i * 3 + 2] = origin.z + side * (Math.random() - 0.5) * 2.4;
+      this.smokeData.push({
+        pos: new THREE.Vector3(sys.pos[i * 3], sys.pos[i * 3 + 1], sys.pos[i * 3 + 2]),
+        vel: new THREE.Vector3((Math.random() - 0.5) * 2.0, 2.0 + Math.random() * 3.0, side * (1.2 + Math.random() * 2.0)),
+        life: 4.5 + Math.random() * 3.5,
+        maxLife: 8,
+        phase: Math.random() * 6.28,
+        size0: 2.2 + Math.random() * 1.6,
+        size1: 7 + Math.random() * 4
+      });
+    }
+  },
+
+  /* 爆燃：一团火球 + 一圈冲击波 + 瞬时点光 */
+  createBlast(cyl, side) {
+    const c = state.brokenCylPos.clone();
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffd8a0, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 48), ringMat);
+    ring.position.copy(c);
+    ring.renderOrder = 995;
+    scene.add(ring);
+
+    const sprites = [];
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.SpriteMaterial({
+        map: glowTex, color: i === 0 ? 0xfff0c0 : (i === 1 ? 0xff9a3c : 0xff5a1e),
+        transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const sp = new THREE.Sprite(m);
+      sp.position.copy(c);
+      sp.position.x += (Math.random() - 0.5) * 1.5;
+      sp.position.y += (Math.random() - 0.5) * 1.5;
+      sp.scale.setScalar(2 + i * 1.5);
+      scene.add(sp);
+      sprites.push({ sprite: sp, delay: i * 0.05, scale: 7 + i * 4 });
+    }
+    const light = new THREE.PointLight(0xff7a30, 30, 50, 2);
+    light.position.copy(c);
+    scene.add(light);
+    this.blast = { ring, sprites, light, t: 0 };
+  },
+
+  damageCylinder(cyl, side) {
+    const cylObj = engineDyn.cylMeshes.find(c => c.cyl === cyl && c.side === side);
+    if (cylObj) {
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x6a1a08, metalness: 0.4, roughness: 0.75,
+        emissive: 0xff3010, emissiveIntensity: 1.2,
+        transparent: true, opacity: 0.16, side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const sleeveMat = new THREE.MeshPhysicalMaterial({
+        color: 0x8a2a10, metalness: 0.6, roughness: 0.55,
+        emissive: 0xff4020, emissiveIntensity: 0.9,
+        transparent: true, opacity: 0.10, side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      cylObj.mesh.material = bodyMat;
+      cylObj.mesh.userData._damaged = true;
+      cylObj.sleeve.material = sleeveMat;
+      cylObj.sleeve.userData._damaged = true;
+
+      const c = state.brokenCylPos;
+      const edges = new THREE.EdgesGeometry(new THREE.CylinderGeometry(BORE_R + 0.42, BORE_R + 0.42, CYL_LEN, isMobile ? 22 : 36, 1, true));
+      const edgeLine = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+        color: 0xff4020, transparent: true, opacity: 0.9, depthTest: false
+      }));
+      edgeLine.position.copy(c);
+      edgeLine.rotation.x = Math.PI / 2;
+      edgeLine.renderOrder = 990;
+      scene.add(edgeLine);
+      this.edgeLines = edgeLine;
+
+      const crackCount = isMobile ? 4 : 7;
+      for (let i = 0; i < crackCount; i++) {
+        const crack = new THREE.Mesh(
+          new THREE.TetrahedronGeometry(0.32 + Math.random() * 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x1a0804, metalness: 0.3, roughness: 0.9 })
+        );
+        crack.position.set(
+          c.x + (Math.random() - 0.5) * 2.6,
+          c.y + (Math.random() - 0.5) * 2.6,
+          c.z + (Math.random() - 0.5) * 2.6
+        );
+        crack.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        scene.add(crack);
+        this.debrisData.push({ mesh: crack, static: true, life: 999 });
+      }
+    }
+  },
+
+  update(dt) {
+    this.t += dt;
+    // 粒子尺寸按世界单位换算成像素（随视口高度 / 像素比变化）
+    const pointScale = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
+    if (this.sparkSys) this.sparkSys.points.material.uniforms.uScale.value = pointScale;
+    if (this.smokeSys) this.smokeSys.points.material.uniforms.uScale.value = pointScale;
+    if (this.debrisInst) {
+      const inst = this.debrisInst;
+      for (let i = 0; i < this.debrisData.length; i++) {
+        const d = this.debrisData[i];
+        if (d.static) continue;
+        if (d.life <= 0) {
+          _m4.makeScale(0, 0, 0);
+          inst.setMatrixAt(i, _m4);
+          continue;
+        }
+        d.vel.y -= 30 * dt;
+        d.pos.addScaledVector(d.vel, dt);
+        if (d.pos.y < -14) {
+          d.pos.y = -14;
+          d.vel.y *= -0.35; d.vel.x *= 0.7; d.vel.z *= 0.7;
+          d.angVel.multiplyScalar(0.7);
+        }
+        d.rot.x += d.angVel.x * dt;
+        d.rot.y += d.angVel.y * dt;
+        d.rot.z += d.angVel.z * dt;
+        d.life -= dt;
+        _q4.setFromEuler(d.rot);
+        _s4.setScalar(d.scale * Math.max(0.1, Math.min(1, d.life)));
+        _m4.compose(d.pos, _q4, _s4);
+        inst.setMatrixAt(i, _m4);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+    }
+
+    /* 火花：重力 + 空气阻力 + 落地反弹，尺寸与亮度随寿命衰减 */
+    if (this.sparkPoints && this.sparkSys) {
+      const a = this.sparkSys;
+      for (let i = 0; i < this.sparkData.length; i++) {
+        const s = this.sparkData[i];
+        s.life -= dt;
+        if (s.life <= 0) { a.alpha[i] = 0; continue; }
+        s.vel.y -= 26 * dt;
+        s.vel.multiplyScalar(1 - 1.6 * dt);
+        s.pos.addScaledVector(s.vel, dt);
+        if (s.pos.y < -14.2 && !s.bounced) {
+          s.pos.y = -14.2;
+          s.vel.y *= -0.42; s.vel.x *= 0.6; s.vel.z *= 0.6;
+          s.bounced = true;
+        }
+        const k = Math.max(0, s.life / s.maxLife);
+        a.pos[i * 3] = s.pos.x; a.pos[i * 3 + 1] = s.pos.y; a.pos[i * 3 + 2] = s.pos.z;
+        a.size[i] = s.size * (0.6 + k * 0.9);
+        a.alpha[i] = k * k;
+      }
+      a.points.geometry.attributes.position.needsUpdate = true;
+      a.points.geometry.attributes.aSize.needsUpdate = true;
+      a.points.geometry.attributes.aAlpha.needsUpdate = true;
+    }
+
+    /* 烟：受浮力上升、逐渐膨胀并淡出，带一点侧向扰动 */
+    if (this.smokePoints && this.smokeSys) {
+      const a = this.smokeSys;
+      for (let i = 0; i < this.smokeData.length; i++) {
+        const s = this.smokeData[i];
+        if (s.life <= 0) { a.alpha[i] = 0; continue; }
+        s.life -= dt;
+        s.vel.y += 1.4 * dt;
+        s.vel.multiplyScalar(1 - 0.55 * dt);
+        s.pos.addScaledVector(s.vel, dt);
+        const age = 1 - Math.max(0, s.life / s.maxLife);
+        const wobble = Math.sin(this.t * 1.7 + s.phase) * 0.5;
+        a.pos[i * 3] = s.pos.x + wobble;
+        a.pos[i * 3 + 1] = s.pos.y;
+        a.pos[i * 3 + 2] = s.pos.z + wobble * 0.6;
+        a.size[i] = s.size0 + (s.size1 - s.size0) * age;
+        a.alpha[i] = Math.sin(Math.min(1, age * 3.2) * Math.PI * 0.5) * (1 - age) * 0.55;
+      }
+      a.points.geometry.attributes.position.needsUpdate = true;
+      a.points.geometry.attributes.aSize.needsUpdate = true;
+      a.points.geometry.attributes.aAlpha.needsUpdate = true;
+    }
+
+    /* 爆燃：冲击波环 + 火球 + 点光，0.7s 内收干净 */
+    if (this.blast) {
+      const b = this.blast;
+      b.t += dt;
+      const k = Math.min(1, b.t / 0.7);
+      const ringScale = 1 + k * 13;
+      b.ring.scale.setScalar(ringScale);
+      b.ring.material.opacity = Math.pow(1 - k, 2) * 0.85;
+      for (const sp of b.sprites) {
+        const kk = Math.max(0, Math.min(1, (b.t - sp.delay) / 0.45));
+        sp.sprite.scale.setScalar(2 + kk * sp.scale);
+        sp.sprite.material.opacity = Math.pow(1 - kk, 1.6) * 0.95;
+      }
+      b.light.intensity = 30 * Math.pow(1 - k, 3);
+      if (k >= 1) {
+        scene.remove(b.ring); b.ring.geometry.dispose(); b.ring.material.dispose();
+        for (const sp of b.sprites) { scene.remove(sp.sprite); sp.sprite.material.dispose(); }
+        scene.remove(b.light);
+        this.blast = null;
+      }
+    }
+  },
+
+  trigger(cyl, side) {
+    if (this.active) return;
+    this.active = true;
+    state.broken = true;
+    state.blowupFlash = 1;
+    shakeTimer = 0.85;
+
+    // 先记录损坏缸当前位置（包含爆炸拆解偏移）
+    state.brokenCylPos.copy(getBrokenCylWorldPos());
+
+    state.running = false;
+    state.holdTarget = 0;
+    state.holdThrottle = 0;
+    throttleBtn.classList.remove('active');
+    throttleBtn.disabled = true;
+    document.querySelector('[data-act="ignite"]').disabled = true;
+    document.querySelector('[data-act="ignite"]').classList.remove('on');
+
+    if (state.sound) Audio2.playExplosion();
+    this.createDebris(cyl, side);
+    this.createBlast(cyl, side);
+    this.createSparks(cyl, side);
+    this.createSmoke(cyl, side);
+    this.damageCylinder(cyl, side);
+
+    for (const pd of engineDyn.pistons) {
+      if (pd.cyl === cyl && pd.side === side) {
+        pd.broken = true;
+        pd.grp.userData.partMeta.frozen = true;
+        const zLock = side * (ROD - CRANK_R + 2.2) + state.brokenCylPos.z - side * CYL_Z_CENTER;
+        pd.grp.position.set(state.brokenCylPos.x, 0, zLock);
+        pd.grp.rotation.x = 0.12;
+        pd.grp.rotation.y = 0.08;
+      }
+    }
+    for (const rd of engineDyn.rods) {
+      if (rd.cyl === cyl && rd.side === side) {
+        rd.broken = true;
+        rd.grp.userData.partMeta.frozen = true;
+        const pin = pinPos(state.crankAngle, cyl);
+        const bigEnd = new THREE.Vector3(state.brokenCylPos.x, pin.y, pin.z);
+        const pistonPin = new THREE.Vector3(state.brokenCylPos.x, 0, side * (ROD - CRANK_R + 2.2) + state.brokenCylPos.z - side * CYL_Z_CENTER);
+        const mid = bigEnd.clone().add(pistonPin).multiplyScalar(0.5);
+        const dir = pistonPin.clone().sub(bigEnd).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+        rd.grp.position.copy(mid);
+        rd.grp.quaternion.copy(q);
+      }
+    }
+    for (const v of engineDyn.valveGroups) {
+      if (v.cyl === cyl && v.side === side) {
+        v.broken = true;
+        v.grp.position.z = v.baseZ - v.side * 0.2;
+      }
+    }
+
+    toast('💥 爆缸！', 2200);
+    setTimeout(() => BlowupTour.start(), 1600);
+  },
+
+  restore() {
+    this.active = false;
+    state.broken = false;
+    state.redlineTimer = 0;
+    state.rpm = 0;
+    state.rpmTarget = 0;
+    state.crankAngle = 0;
+    state.blowupStep = -1;
+
+    if (this.debrisInst) {
+      scene.remove(this.debrisInst);
+      this.debrisInst.geometry.dispose();
+      this.debrisInst.material.dispose();
+      this.debrisInst = null;
+    }
+    for (const d of this.debrisData) {
+      if (d.mesh) { scene.remove(d.mesh); if (d.mesh.geometry) d.mesh.geometry.dispose(); }
+    }
+    this.debrisData = [];
+
+    if (this.sparkPoints) {
+      scene.remove(this.sparkPoints);
+      this.sparkPoints.geometry.dispose();
+      this.sparkPoints.material.dispose();
+      this.sparkPoints = null;
+    }
+    this.sparkData = []; this.sparkSys = null;
+
+    if (this.smokePoints) {
+      scene.remove(this.smokePoints);
+      this.smokePoints.geometry.dispose();
+      this.smokePoints.material.dispose();
+      this.smokePoints = null;
+    }
+    this.smokeData = []; this.smokeSys = null;
+
+    if (this.edgeLines) {
+      scene.remove(this.edgeLines);
+      this.edgeLines.geometry.dispose();
+      this.edgeLines.material.dispose();
+      this.edgeLines = null;
+    }
+    if (this.blast) {
+      const b = this.blast;
+      scene.remove(b.ring); b.ring.geometry.dispose(); b.ring.material.dispose();
+      for (const sp of b.sprites) { scene.remove(sp.sprite); sp.sprite.material.dispose(); }
+      scene.remove(b.light);
+      this.blast = null;
+    }
+
+    for (const pd of engineDyn.pistons) {
+      pd.grp.visible = true; pd.broken = false;
+      pd.grp.rotation.set(0, 0, 0);
+      pd.grp.userData.partMeta.frozen = false;
+    }
+    for (const rd of engineDyn.rods) { rd.grp.visible = true; rd.broken = false; rd.grp.userData.partMeta.frozen = false; }
+    for (const v of engineDyn.valveGroups) { v.grp.visible = true; v.broken = false; v.dirty = true; }
+
+    for (const c of engineDyn.cylMeshes) {
+      c.mesh.material = c.baseMat;
+      c.sleeve.material = c.sleeveMat;
+      c.mesh.userData._damaged = false;
+      c.sleeve.userData._damaged = false;
+    }
+
+    throttleBtn.disabled = false;
+    document.querySelector('[data-act="ignite"]').disabled = false;
+    Fx.clear();
+    document.getElementById('blowupCard').classList.remove('show');
+    document.getElementById('leftCtl').style.opacity = '1';
+    document.getElementById('leftCtl').style.pointerEvents = 'auto';
+    applyXray();
+    tweenCamera(new THREE.Vector3(48, 32, 62), new THREE.Vector3(0, 5, 0), 0.85);
+    toast('引擎已复原', 1400);
+  }
+};
+
+/* ═══════ 爆缸诊断导览（相机基于损坏缸位置） ═══════ */
+const BLOWUP_STEPS = [
+  {
+    title: '爆缸瞬间',
+    text: '缸内压力与温度同时失控，2 号缸率先破裂。整机已切换到诊断透视，外壳半透明可见，内部件保持清晰——你可以直接看到内部卡死的活塞、歪斜的连杆与受损的缸壁。接下来逐条拆解这台水平对置发动机为什么会走到这一步。',
+    offset: [18, 10, 22], targetOffset: [0, 0, 0], fx: null
+  },
+  {
+    title: '重力偏磨',
+    text: '气缸水平放置，活塞与活塞环的自重始终压向缸壁下侧。转速越高、往复惯性越大，下侧接触压力与磨损越严重，缸筒逐渐磨成椭圆。',
+    offset: [6, 4, 14], targetOffset: [0, -1, 0], fx: 'gravity'
+  },
+  {
+    title: '上部润滑不足',
+    text: '水平缸壁的上部无法靠重力存油，机油只能依赖曲轴飞溅与油道喷射。高转速下油膜更容易破裂，上部缸壁先出现干摩擦，形成拉缸。',
+    offset: [3, 6, 12], targetOffset: [0, 2, 0], fx: 'oil'
+  },
+  {
+    title: '缸体热变形',
+    text: '水平对置左右两列的散热条件并不一致，缸筒受热后容易产生椭圆变形。活塞环密封性下降，窜气量增加，曲轴箱压力升高。',
+    offset: [0, 6, 18], targetOffset: [0, 0, 0], fx: 'heat'
+  },
+  {
+    title: '高压缩比爆震',
+    text: 'FA24 压缩比 12.5:1，高转持续运行时燃烧室温度急剧升高。末端气体自燃产生爆震，冲击波直接作用在活塞顶与缸壁。',
+    offset: [8, 5, 12], targetOffset: [0, 0, 2], fx: 'knock'
+  },
+  {
+    title: '连锁反应',
+    text: '拉缸 → 窜气 → 机油消耗加剧 → 润滑进一步恶化 → 活塞卡死或断裂 → 连杆击穿缸体。每一步都在加速下一步，直到缸体承受不住。水平对置的低重心是真实的优势，但润滑与散热设计必须比直列/V 型更精心。',
+    offset: [35, 20, 45], targetOffset: [-5, 3, -5], fx: null
+  }
+];
+
+const BlowupTour = {
+  step: -1,
+  dotsEl: document.getElementById('btDots'),
+
+  buildDots() {
+    this.dotsEl.innerHTML = '';
+    for (let i = 0; i < BLOWUP_STEPS.length; i++) {
+      const d = document.createElement('i');
+      if (i === this.step) d.classList.add('on');
+      this.dotsEl.appendChild(d);
+    }
+  },
+
+  start() {
+    if (!state.broken) return;
+    this.step = -1;
+    document.getElementById('blowupCard').classList.add('show');
+    document.getElementById('leftCtl').style.opacity = '0.25';
+    document.getElementById('leftCtl').style.pointerEvents = 'none';
+    document.getElementById('legend').classList.remove('show');
+    controls.autoRotate = false;
+    state.xray = true;
+    document.querySelector('[data-act="xray"]').classList.add('on');
+    applyDiagnosticXray();
+    this.goTo(0);
+  },
+
+  goTo(idx) {
+    this.step = clamp(idx, 0, BLOWUP_STEPS.length - 1);
+    const s = BLOWUP_STEPS[this.step];
+    state.blowupStep = this.step;
+
+    document.getElementById('btNum').textContent = String(this.step + 1).padStart(2, '0') + ' / ' + String(BLOWUP_STEPS.length).padStart(2, '0');
+    document.getElementById('btTitle').textContent = s.title;
+    document.getElementById('btDesc').textContent = s.text;
+    this.buildDots();
+
+    Fx.clear();
+    applyDiagnosticXray();
+
+    // 相机基于损坏缸当前世界位置
+    const c = state.brokenCylPos;
+    const pos = new THREE.Vector3(c.x + s.offset[0], c.y + s.offset[1], c.z + s.offset[2]);
+    const target = new THREE.Vector3(c.x + s.targetOffset[0], c.y + s.targetOffset[1], c.z + s.targetOffset[2]);
+    tweenCamera(pos, target, 1.1);
+
+    if (s.fx) {
+      const fxType = s.fx;
+      setTimeout(() => {
+        if (state.blowupStep !== this.step) return;
+        if (fxType === 'gravity') Fx.gravity();
+        else if (fxType === 'oil') Fx.oil();
+        else if (fxType === 'heat') Fx.heat();
+        else if (fxType === 'knock') Fx.knock();
+      }, 750);
+    }
+  },
+
+  next() { if (this.step < BLOWUP_STEPS.length - 1) this.goTo(this.step + 1); },
+  prev() { if (this.step > 0) this.goTo(this.step - 1); },
+  exit() {
+    document.getElementById('blowupCard').classList.remove('show');
+    document.getElementById('leftCtl').style.opacity = '1';
+    document.getElementById('leftCtl').style.pointerEvents = 'auto';
+    Fx.clear();
+    state.blowupStep = -1;
+    applyXray();
+    tweenCamera(new THREE.Vector3(48, 32, 62), new THREE.Vector3(0, 5, 0), 0.85);
+  }
+};
+
+document.getElementById('btPrev').addEventListener('click', () => BlowupTour.prev());
+document.getElementById('btNext').addEventListener('click', () => {
+  if (BlowupTour.step < BLOWUP_STEPS.length - 1) BlowupTour.next();
+  else BlowupTour.exit();
+});
+document.getElementById('btRestore').addEventListener('click', () => Blowup.restore());
+
+/* ═══════ UI ═══════ */
+const el = {
+  expSlider: document.getElementById('expSlider'), expVal: document.getElementById('expVal'),
+  thrSlider: document.getElementById('thrSlider'), thrVal2: document.getElementById('thrVal2'),
+  stepName: document.getElementById('stepName'), infoCard: document.getElementById('infoCard'),
+  icName: document.getElementById('icName'), icEn: document.getElementById('icEn'), icSys: document.getElementById('icSys'),
+  icSpec: document.getElementById('icSpec'), icDesc: document.getElementById('icDesc'),
+  legend: document.getElementById('legend'), toast: document.getElementById('toast'),
+  tourCard: document.getElementById('tourCard'), tourNum: document.getElementById('tourNum'),
+  tourTitle: document.getElementById('tourTitle'), tourDesc: document.getElementById('tourDesc'),
+  tourDots: document.getElementById('tourDots')
+};
+
+function toast(msg, ms = 1500) {
+  el.toast.textContent = msg; el.toast.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.toast.classList.remove('show'), ms);
+}
+
+for (const k in SYSTEMS) {
+  const d = document.createElement('div');
+  d.innerHTML = `<i style="background:#${SYSTEMS[k].color.toString(16).padStart(6, '0')}"></i>${SYSTEMS[k].name}`;
+  el.legend.appendChild(d);
+}
+
+const firingEl = document.getElementById('firing');
+for (const n of IGN_ORDER) {
+  const d = document.createElement('div'); d.textContent = n; firingEl.appendChild(d);
+  cylChips.push({ num: n, el: d, t: 0 });
+}
+
+function selectPart(meta) {
+  state.selected = meta;
+  if (meta) {
+    outlineSel.selectedObjects = [meta.group];
+    el.icName.textContent = meta.name; el.icEn.textContent = meta.en;
+    el.icSys.textContent = SYSTEMS[meta.system] ? SYSTEMS[meta.system].name : '—';
+    el.icSpec.innerHTML = meta.spec; el.icDesc.textContent = meta.desc;
+    el.infoCard.classList.add('show');
+  } else { outlineSel.selectedObjects = []; el.infoCard.classList.remove('show'); }
+}
+
+renderer.domElement.addEventListener('pointerdown', e => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+  if (state.intro) return;
+  if (state.blowupStep >= 0) return;
+  selectPart(getPartAt(e.clientX, e.clientY) || null);
+});
+let lastMove = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  const now = performance.now(); if (now - lastMove < 60) return; lastMove = now;
+  if (state.intro || state.blowupStep >= 0) return;
+  const meta = getPartAt(e.clientX, e.clientY);
+  if (meta !== state.hovered) { state.hovered = meta; if (outlineHover) outlineHover.selectedObjects = meta ? [meta.group] : []; }
+});
+renderer.domElement.addEventListener('dblclick', e => {
+  if (state.blowupStep >= 0) return;
+  const meta = getPartAt(e.clientX, e.clientY);
+  if (meta) focusOnPart(meta); else if (state.focusTarget) exitFocus();
+});
+document.getElementById('backBtn').addEventListener('click', exitFocus);
+
+el.expSlider.addEventListener('input', () => {
+  state.explode = +el.expSlider.value / 100;
+  el.expVal.textContent = Math.round(state.explode * 100) + '%'; userInteracted();
+});
+el.thrSlider.addEventListener('input', () => {
+  state.sliderThrottle = +el.thrSlider.value / 100;
+  el.thrVal2.textContent = Math.round(state.sliderThrottle * 100) + '%'; userInteracted();
+});
+document.getElementById('prevStep').addEventListener('click', () => setStep(state.step - 1));
+document.getElementById('nextStep').addEventListener('click', () => setStep(state.step + 1));
+function setStep(n) {
+  n = clamp(n, 0, 7); state.step = n; state.stepActive = n > 0; state.stepTarget = n;
+  el.stepName.innerHTML = n === 0 ? '分步拆解：<b>未启用</b>' : `第 ${n} / 7 步：<b>${STEP_NAMES[n - 1]}</b>`;
+  userInteracted();
+}
+
+function updateIgniteBtn() {
+  const b = document.querySelector('[data-act="ignite"]');
+  b.classList.toggle('on', state.running);
+  b.textContent = state.running ? '熄火' : '点火';
+}
+function autoSound() {
+  if (state.sound) return;
+  state.sound = true;
+  document.querySelector('[data-act="sound"]').classList.add('on');
+  Audio2.setEnabled(true);
+}
+function toggleRun() {
+  if (state.broken) { toast('引擎已损坏，请先复原'); return; }
+  state.running = !state.running;
+  if (!state.running) { state.holdTarget = 0; throttleBtn.classList.remove('active'); }
+  else { autoSound(); setTimeout(() => Audio2.playSample('ignition', { gain: 0.9 }), 60); }
+  state.rpmTarget = state.running ? IDLE : 0;
+  updateIgniteBtn(); toast(state.running ? '点火 · FA24 Boxer' : '熄火');
+}
+
+const throttleBtn = document.getElementById('throttleBtn');
+let lastThrPct = -1;
+function startHold(e) {
+  if (state.broken) { toast('引擎已损坏，请先复原'); return; }
+  if (e && e.preventDefault) e.preventDefault();
+  state.holdTarget = 1;
+  if (!state.running) { state.running = true; autoSound(); updateIgniteBtn(); toast('点火 · FA24 Boxer'); }
+  throttleBtn.classList.add('active');
+  if (e && e.pointerId !== undefined) { try { throttleBtn.setPointerCapture(e.pointerId); } catch (err) {} }
+  userInteracted();
+}
+function endHold() { state.holdTarget = 0; throttleBtn.classList.remove('active'); userInteracted(); }
+throttleBtn.addEventListener('pointerdown', startHold);
+throttleBtn.addEventListener('pointerup', endHold);
+throttleBtn.addEventListener('pointercancel', endHold);
+throttleBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+document.getElementById('tools').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (btn) doAction(btn.dataset.act, btn);
+});
+function doAction(act, btn) {
+  if (state.blowupStep >= 0 && act !== 'share') return;
+  switch (act) {
+    case 'ignite': toggleRun(); break;
+    case 'explode': state.explodeAnim = 0; btn.classList.add('on'); setTimeout(() => btn.classList.remove('on'), 2000); break;
+    case 'step': { const on = !state.stepActive; setStep(on ? 1 : 0); btn.classList.toggle('on', on); break; }
+    case 'xray': state.xray = !state.xray; btn.classList.toggle('on', state.xray); applyXray(); if (state.colorMode) applyColorMode(); break;
+    case 'color': state.colorMode = !state.colorMode; btn.classList.toggle('on', state.colorMode); applyColorMode(); break;
+    case 'tour': if (state.tour >= 0) exitTour(); else startTour(); break;
+    case 'sound': state.sound = !state.sound; btn.classList.toggle('on', state.sound); Audio2.setEnabled(state.sound); toast(state.sound ? '声音开启' : '声音关闭'); break;
+    case 'share': syncHash(); navigator.clipboard?.writeText(location.href).then(() => toast('链接已复制')); break;
+  }
+  userInteracted();
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key, isInput = e.target.tagName === 'INPUT';
+  if (k === 'Escape') {
+    if (isInput) e.target.blur();
+    if (state.blowupStep >= 0) { BlowupTour.exit(); return; }
+    if (state.tour >= 0) { exitTour(); return; }
+    if (state.focusTarget) { exitFocus(); return; }
+    if (state.stepActive) { setStep(0); document.querySelector('[data-act="step"]').classList.remove('on'); return; }
+    selectPart(null); return;
+  }
+  if (k === 'r' || k === 'R') { if (isInput) e.target.blur(); toggleRun(); e.preventDefault(); return; }
+  if (k === 'w' || k === 'W') { if (!isInput && !e.repeat) startHold(null); e.preventDefault(); return; }
+  if (isInput) return;
+  if (state.blowupStep >= 0) return;
+  if (k === 'x' || k === 'X') doAction('xray', document.querySelector('[data-act="xray"]'));
+  else if (k === 'c' || k === 'C') doAction('color', document.querySelector('[data-act="color"]'));
+  else if (k === 's' || k === 'S') doAction('step', document.querySelector('[data-act="step"]'));
+  else if (k === 't' || k === 'T') doAction('tour', document.querySelector('[data-act="tour"]'));
+  else if (k === 'e' || k === 'E') doAction('explode', document.querySelector('[data-act="explode"]'));
+  else if (k === 'm' || k === 'M') doAction('sound', document.querySelector('[data-act="sound"]'));
+  else if (k === ' ') { controls.autoRotate = !controls.autoRotate; e.preventDefault(); }
+});
+window.addEventListener('keyup', e => { if (e.key === 'w' || e.key === 'W') endHold(); });
+
+/* 导览（四缸版） */
+const TOUR = [
+  { title: '整机概览', explode: 0, xray: true, focus: null, run: false, cam: { pos: [48, 32, 62], target: [0, 5, 0] },
+    desc: 'FA24 · 2.4L 水平对置四缸，缸径 94mm × 冲程 86mm，压缩比 12.5，自然吸气，DOHC 16 气门，点火顺序 1-3-2-4。默认 X-ray 透视展示内部结构。' },
+  { title: '水平对置布局', explode: 0.3, xray: true, focus: 'crank', run: true, cam: { pos: [0, 18, 45], target: [0, 0, 0] },
+    desc: '左右活塞在 Z 方向对向运动，一阶往复惯性力天然抵消；整机高度极低，重心集中。曲轴 2 拐 3 主颈，全配重抑制二阶振动。' },
+  { title: '曲柄连杆机构', explode: 0.55, xray: true, focus: 'crank', run: true, cam: { pos: [26, -6, 32], target: [0, 0, 0] },
+    desc: '锻钢曲轴 2 个曲拐分别承载 1&3 和 2&4 缸，按 1-3-2-4 每 180° 点火一次；活塞含 3 道环、活塞销卡环与气门避让坑；连杆 H 型断面。' },
+  { title: '配气机构', explode: 0.45, xray: true, focus: 'camRE', run: true, cam: { pos: [22, 22, 32], target: [0, 3, 12] },
+    desc: 'DOHC 16 气门，链条驱动四根凸轮轴；每缸 2 进 2 排，气门弹簧、锁片与挺柱位于缸盖上方，进排气双侧 AVCS。' },
+  { title: '燃烧与点火', explode: 0.15, xray: true, focus: null, run: true, cam: { pos: [16, 14, 40], target: [0, 0, 8] },
+    desc: '点火顺序 1-3-2-4，每 180° 曲轴角一次点火；中央火花塞，12.5:1 高压缩比，双喷射系统。' },
+  { title: '进排气系统', explode: 0.35, xray: true, focus: 'airbox', run: true, cam: { pos: [40, 16, 42], target: [0, 3, 12] },
+    desc: '进气箱位于顶部中央，经空气滤芯后分两路进入双侧电子节气门；FA24 原厂等长排气声浪偏高亢，头段带高温热变色。' },
+  { title: '回归整机', explode: 0, xray: true, focus: null, run: false, cam: { pos: [48, 32, 62], target: [0, 5, 0] },
+    desc: '水平对置四缸的紧凑、低重心与 1-3-2-4 的均匀点火节奏，构成了 FA24 区别于直列/V 型的独特机械质感。' }
+];
+function buildTourDots() {
+  el.tourDots.innerHTML = '';
+  for (let i = 0; i < TOUR.length; i++) { const d = document.createElement('i'); if (i === state.tour) d.classList.add('on'); el.tourDots.appendChild(d); }
+}
+function goTour(idx) {
+  state.tour = clamp(idx, 0, TOUR.length - 1); const t = TOUR[state.tour];
+  el.tourNum.textContent = String(state.tour + 1).padStart(2, '0') + ' / ' + String(TOUR.length).padStart(2, '0');
+  el.tourTitle.textContent = t.title; el.tourDesc.textContent = t.desc; buildTourDots();
+  state.explode = t.explode; el.expSlider.value = t.explode * 100; el.expVal.textContent = Math.round(t.explode * 100) + '%';
+  state.xray = t.xray; document.querySelector('[data-act="xray"]').classList.toggle('on', state.xray); applyXray();
+  state.running = t.run; state.rpmTarget = t.run ? IDLE : 0; if (t.run) autoSound(); updateIgniteBtn();
+  tweenCamera(new THREE.Vector3(...t.cam.pos), new THREE.Vector3(...t.cam.target), 1.1);
+  const p = t.focus ? parts.find(pp => pp.id === t.focus) : null;
+  outlineSel.selectedObjects = p ? [p.group] : [];
+}
+function startTour() {
+  el.tourCard.classList.add('show'); document.getElementById('leftCtl').style.opacity = '0.25'; document.getElementById('leftCtl').style.pointerEvents = 'none';
+  el.legend.classList.remove('show'); controls.autoRotate = false; document.querySelector('[data-act="tour"]').classList.add('on'); goTour(0);
+}
+function exitTour() {
+  state.tour = -1; el.tourCard.classList.remove('show'); document.getElementById('leftCtl').style.opacity = '1'; document.getElementById('leftCtl').style.pointerEvents = 'auto';
+  document.querySelector('[data-act="tour"]').classList.remove('on'); outlineSel.selectedObjects = state.selected ? [state.selected.group] : [];
+  el.legend.classList.toggle('show', state.colorMode); tweenCamera(new THREE.Vector3(48, 32, 62), new THREE.Vector3(0, 5, 0), 0.85);
+}
+document.getElementById('tourPrev').addEventListener('click', () => { if (state.tour > 0) goTour(state.tour - 1); });
+document.getElementById('tourNext').addEventListener('click', () => { if (state.tour < TOUR.length - 1) goTour(state.tour + 1); else exitTour(); });
+window.addEventListener('keydown', e => {
+  if (state.tour < 0) return;
+  if (e.key === 'ArrowLeft') { if (state.tour > 0) goTour(state.tour - 1); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { if (state.tour < TOUR.length - 1) goTour(state.tour + 1); e.preventDefault(); }
+});
+
+/* 分享 */
+let hashEnabled = false, hashTimer = 0;
+function syncHash() {
+  const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const p = new URLSearchParams();
+  p.set('e', state.explode.toFixed(2)); p.set('a', sph.theta.toFixed(2)); p.set('p', sph.phi.toFixed(2)); p.set('d', sph.radius.toFixed(1));
+  p.set('x', state.xray ? '1' : '0'); p.set('run', state.running ? '1' : '0'); p.set('rpm', Math.round(state.rpm));
+  p.set('sel', state.selected ? state.selected.id : '');
+  try { history.replaceState(null, '', '#' + p.toString()); } catch (e) {}
+}
+function userInteracted() { if (state.intro) return; hashEnabled = true; clearTimeout(hashTimer); hashTimer = setTimeout(syncHash, 700); }
+
+/* 仪表盘 */
+const rpmCanvas = document.getElementById('rpmCanvas'), rpmCtx = rpmCanvas.getContext('2d');
+const curveCanvas = document.getElementById('curveCanvas'), curveCtx = curveCanvas.getContext('2d');
+const cylCanvas = document.getElementById('cylCanvas'), cylCtx = cylCanvas.getContext('2d');
+const shiftEl = document.getElementById('shiftLights'); const shiftLights = [];
+for (let i = 0; i < 8; i++) { const s = document.createElement('i'); shiftEl.appendChild(s); shiftLights.push(s); }
+const pwrValEl = document.getElementById('pwrVal'), trqValEl = document.getElementById('trqVal'), thrValEl = document.getElementById('thrVal'), rpmNumEl = document.getElementById('rpmNum');
+
+function resizeCanvases() {
+  const dpr = Math.min(devicePixelRatio, 2);
+  [rpmCanvas, curveCanvas, cylCanvas].forEach(cv => {
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
+}
+function torqueAt(rpm) {
+  if (rpm < 500) return 150;
+  const k = clamp((rpm - 800) / 6400, 0, 1);
+  return 200 + 55 * Math.exp(-Math.pow((k - 0.35) / 0.35, 2)) - 30 * Math.pow(k, 2.5);
+}
+function powerAt(rpm) { return torqueAt(rpm) * rpm / 9549; }
+
+let dashAcc = 0;
+function drawDashboard() {
+  const rpm = state.rpm;
+  const W = rpmCanvas.width / Math.min(devicePixelRatio, 2), H = rpmCanvas.height / Math.min(devicePixelRatio, 2);
+  if (W <= 0) return;
+  const g = rpmCtx; g.clearRect(0, 0, W, H);
+  const cx = W * 0.5, cy = H * 1.06, R = Math.min(W * 0.44, H * 0.92);
+  const start = Math.PI * 1.14, end = Math.PI * 1.86;
+  const ang = v => start + (end - start) * clamp(v / 8000, 0, 1);
+  g.lineWidth = 4; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, R, start, end); g.stroke();
+  g.strokeStyle = 'rgba(255,59,48,.55)'; g.beginPath(); g.arc(cx, cy, R, ang(REDLINE), end); g.stroke();
+  if (rpm > 1) {
+    const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, '#ff6a2a'); grad.addColorStop(1, rpm > REDLINE ? '#ff3b30' : '#ffb066');
+    g.strokeStyle = grad; g.beginPath(); g.arc(cx, cy, R, start, ang(rpm)); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1;
+  for (let v = 0; v <= 8000; v += 1000) {
+    const a = ang(v);
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 7), cy + Math.sin(a) * (R - 7)); g.lineTo(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2)); g.stroke();
+  }
+  for (let i = 0; i < 8; i++) { const on = rpm > 6000 + i * 120; shiftLights[i].classList.toggle('on', on); shiftLights[i].classList.toggle('red', on && rpm > 7000); }
+  rpmNumEl.innerHTML = Math.round(rpm) + '<span>RPM</span>';
+  pwrValEl.textContent = Math.round(powerAt(rpm)); trqValEl.textContent = Math.round(torqueAt(rpm)); thrValEl.textContent = Math.round(state.throttle * 100);
+
+  const cw = curveCanvas.width / Math.min(devicePixelRatio, 2), ch = curveCanvas.height / Math.min(devicePixelRatio, 2);
+  if (cw > 0) {
+    const c = curveCtx; c.clearRect(0, 0, cw, ch);
+    const pad = 3, maxP = 200, maxT = 280;
+    c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const y = pad + (ch - pad * 2) * i / 4; c.beginPath(); c.moveTo(0, y); c.lineTo(cw, y); c.stroke(); }
+    c.beginPath();
+    for (let i = 0; i <= 50; i++) { const rr = i / 50 * MAXRPM; const x = pad + (cw - pad * 2) * (rr / MAXRPM); const y = ch - pad - (ch - pad * 2) * (torqueAt(rr) / maxT); if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); }
+    c.strokeStyle = 'rgba(120,200,255,.75)'; c.lineWidth = 1.4; c.stroke();
+    c.beginPath();
+    for (let i = 0; i <= 50; i++) { const rr = i / 50 * MAXRPM; const x = pad + (cw - pad * 2) * (rr / MAXRPM); const y = ch - pad - (ch - pad * 2) * (powerAt(rr) / maxP); if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); }
+    c.strokeStyle = 'rgba(255,106,42,.8)'; c.lineWidth = 1.4; c.stroke();
+  }
+
+  const yw = cylCanvas.width / Math.min(devicePixelRatio, 2), yh = cylCanvas.height / Math.min(devicePixelRatio, 2);
+  if (yw > 0) {
+    const c = cylCtx; c.clearRect(0, 0, yw, yh);
+    const cycle = ((state.crankAngle % 720) + 720) % 720;
+    const strokeIdx = Math.floor(cycle / 180), names = ['进气', '压缩', '做功', '排气'];
+    const barW = 14, barH = yh - 12, bx = 4, by = 6;
+    c.strokeStyle = 'rgba(255,255,255,.12)'; c.strokeRect(bx, by, barW, barH);
+    const pos = (() => { const d = cycle * DEG; const s = CRANK_R * Math.cos(d) + Math.sqrt(ROD * ROD - CRANK_R * CRANK_R * Math.sin(d) * Math.sin(d)); return clamp((s - (ROD - CRANK_R)) / (2 * CRANK_R), 0, 1); })();
+    c.fillStyle = strokeIdx === 2 ? 'rgba(255,106,42,.85)' : 'rgba(180,195,215,.75)';
+    c.fillRect(bx, by + barH * (1 - pos), barW, barH * pos);
+    c.fillStyle = '#8b95a4'; c.font = '9px ui-monospace,monospace'; c.textBaseline = 'middle';
+    c.fillText('1 号缸', bx + barW + 10, yh * 0.3);
+    c.fillStyle = strokeIdx === 2 ? '#ff9a5c' : '#c3ccd8'; c.font = '600 10px ui-monospace,monospace';
+    c.fillText(names[strokeIdx] + ' ' + Math.round(pos * 100) + '%', bx + barW + 10, yh * 0.7);
+  }
+
+  const next = nextCylinder(state.crankAngle);
+  for (let i = 0; i < cylChips.length; i++) {
+    const ch2 = cylChips[i];
+    if (ch2.t > 0) { ch2.t -= 0.016; if (ch2.t <= 0) ch2.el.classList.remove('fire'); }
+    ch2.el.classList.toggle('next', ch2.num === next);
+  }
+}
+
+/* 主循环 */
+const clock = new THREE.Clock();
+let introTimer = 0;
+let shakeTimer = 0;
+
+/* 自适应分辨率：手机长时间跑不动时自动降 pixelRatio，回到流畅档再升回来 */
+let curPR = PR, perfAcc = 0, perfFrames = 0;
+function adaptQuality(dt) {
+  perfAcc += dt; perfFrames++;
+  if (perfAcc < 2) return;
+  const avg = perfAcc / perfFrames;
+  perfAcc = 0; perfFrames = 0;
+  let next = curPR;
+  if (avg > 0.024 && curPR > 0.7) next = Math.max(0.7, curPR - 0.15);
+  else if (avg < 0.014 && curPR < PR) next = Math.min(PR, curPR + 0.15);
+  if (next === curPR) return;
+  curPR = next;
+  renderer.setPixelRatio(curPR);
+  composer.setPixelRatio(curPR);
+  outlineSel.setSize(innerWidth, innerHeight);
+  if (outlineHover) outlineHover.setSize(innerWidth, innerHeight);
+}
+
+const _introFromPos = new THREE.Vector3(90, 60, 115), _introToPos = new THREE.Vector3(48, 32, 62);
+const _introFromTgt = new THREE.Vector3(0, 12, 0), _introToTgt = new THREE.Vector3(0, 5, 0);
+
+function updateIntro(dt) {
+  if (!state.intro) return;
+  const bar = document.querySelector('#loadbar i');
+  const txt = document.getElementById('loadtxt');
+  // 先等外部资源（最多 8s），再开始镜头入场，避免模型在半途弹出
+  if (!AssetPipeline.settled) {
+    const r = AssetPipeline.total ? AssetPipeline.done / AssetPipeline.total : 0;
+    bar.style.width = Math.round(10 + r * 85) + '%';
+    if (txt) txt.textContent = 'LOADING · ' + AssetPipeline.status;
+    return;
+  }
+  introTimer += dt;
+  if (introTimer < 0.4) bar.style.width = (95 + (introTimer / 0.4) * 5) + '%';
+  else { bar.style.width = '100%'; document.getElementById('loader').classList.add('hide'); }
+  const k = clamp((introTimer - 0.4) / 0.8, 0, 1), e = easeInOut(k);
+  camera.position.lerpVectors(_introFromPos, _introToPos, e);
+  controls.target.lerpVectors(_introFromTgt, _introToTgt, e);
+  const k2 = clamp((introTimer - 0.85) / 1.4, 0, 1);
+  state.explode = (1 - easeInOut(k2)) * 0.55;
+  el.expSlider.value = state.explode * 100; el.expVal.textContent = Math.round(state.explode * 100) + '%';
+  if (introTimer > 2.6) {
+    state.intro = false; state.explode = 0; el.expSlider.value = 0; el.expVal.textContent = '0%';
+    controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+  }
+}
+
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state.intro) updateIntro(dt);
+
+  const hRate = state.holdTarget > state.holdThrottle ? 3.2 : 4.5;
+  state.holdThrottle += (state.holdTarget - state.holdThrottle) * clamp(dt * hRate, 0, 1);
+  if (state.holdThrottle < 0.0006) state.holdThrottle = 0;
+  state.throttle = Math.max(state.sliderThrottle, state.holdThrottle);
+
+  if (state.explodeAnim >= 0) {
+    state.explodeAnim += dt;
+    const T = 1.8, k = state.explodeAnim / T;
+    if (k >= 1) { state.explodeAnim = -1; state.explode = 0; }
+    else state.explode = k < 0.5 ? easeInOut(k * 2) : easeInOut((1 - k) * 2);
+    el.expSlider.value = state.explode * 100; el.expVal.textContent = Math.round(state.explode * 100) + '%';
+  }
+
+  if (Math.abs(state.stepProg - state.stepTarget) > 0.0008) state.stepProg += (state.stepTarget - state.stepProg) * clamp(dt * 6.5, 0, 1);
+  else state.stepProg = state.stepTarget;
+
+  if (state.broken) {
+    state.rpm *= 0.9;
+    if (state.rpm < 3) state.rpm = 0;
+  } else {
+    if (state.running) state.rpmTarget = lerp(IDLE, MAXRPM, Math.pow(state.throttle, 0.82));
+    else state.rpmTarget = 0;
+    const tau = state.holdTarget > 0 ? 0.24 : (state.running ? 0.45 : 0.4);
+    state.rpm += (state.rpmTarget - state.rpm) * clamp(dt / tau, 0, 1);
+    if (state.rpm < 3) state.rpm = 0;
+  }
+
+  // 爆缸条件：导览中不累计，必须手动按住油门、转速超红线、持续 17 秒
+  const holdingThrottle = state.holdTarget > 0;
+  const canBlow = !state.broken && state.tour < 0 && state.running && holdingThrottle && state.rpm > REDLINE;
+  if (canBlow) {
+    state.redlineTimer += dt;
+    if (state.redlineTimer >= BLOWUP_TIME) Blowup.trigger(BROKEN_CYL, BROKEN_SIDE);
+  } else if (!state.broken) {
+    state.redlineTimer = Math.max(0, state.redlineTimer - dt * 4);
+  }
+
+  if (!state.broken) {
+    state._prevAngle = ((state.crankAngle % 720) + 720) % 720;
+    state.crankAngle = (state.crankAngle + state.rpm * 6 * dt) % 720;
+    state.crankAngle = ((state.crankAngle % 720) + 720) % 720;
+  }
+
+  applyExplode();
+  updateEngineMotion(dt);
+  Blowup.update(dt);
+  Fx.update(dt);
+  updateCameraTween(dt);
+
+  if (state.blowupFlash > 0) {
+    state.blowupFlash = Math.max(0, state.blowupFlash - dt * 2);
+    bloomPass.strength = 0.15 + state.blowupFlash * 1.2;
+    renderer.toneMappingExposure = 1.15 + state.blowupFlash * 0.8;
+  } else {
+    bloomPass.strength = 0.15;
+    renderer.toneMappingExposure = 1.15;
+  }
+
+  if (shakeTimer > 0) {
+    shakeTimer = Math.max(0, shakeTimer - dt);
+    const amp = shakeTimer * 0.6;
+    camera.position.x += (Math.random() - 0.5) * amp;
+    camera.position.y += (Math.random() - 0.5) * amp;
+    camera.position.z += (Math.random() - 0.5) * amp;
+  }
+
+  controls.update();
+
+  if (state.sound) {
+    Audio2.update(state.rpm, clamp(state.rpm / MAXRPM, 0, 1), state.throttle, state.rpm > 5 && !state.broken);
+    Audio2._wasActive = true;
+  } else if (Audio2._wasActive && Audio2.ready) {
+    Audio2.update(0, 0, 0, false);
+    if (Audio2.master && Audio2.master.gain.value < 0.001) Audio2._wasActive = false;
+  }
+
+  composer.render();
+  adaptQuality(dt);
+  dashAcc += dt;
+  if (dashAcc > 0.05) { dashAcc = 0; drawDashboard(); }
+
+  const pct = Math.round(state.throttle * 100);
+  if (pct !== lastThrPct) { lastThrPct = pct; el.thrVal2.textContent = pct + '%'; throttleBtn.style.setProperty('--fill', pct + '%'); }
+}
+
+/* 初始化 */
+window.addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(curPR);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  outlineSel.setSize(innerWidth, innerHeight); if (outlineHover) outlineHover.setSize(innerWidth, innerHeight);
+  resizeCanvases();
+});
+controls.addEventListener('start', () => { controls.autoRotate = false; userInteracted(); });
+
+resizeCanvases(); buildTourDots();
+
+state.xray = true;
+document.querySelector('[data-act="xray"]').classList.add('on');
+applyXray();
+updateIgniteBtn();
+
+state.explode = 0.55; el.expSlider.value = 55; el.expVal.textContent = '55%';
+for (const p of parts) p.basePos.copy(p.group.position);
+tick();
+
+// 外部资源与渲染并行加载；缺失时整页仍以程序化资源完整运行
+AssetPipeline.boot();
+
+console.log('%c FA24 2.4L Boxer · Interactive Teardown ', 'background:#ff6a2a;color:#000;font-weight:700;padding:3px 8px;border-radius:3px');
+console.log('外部资源：assets/manifest.json → models / textures / hdri / audio（缺失则回退程序化）');
+</script>
+</body>
+</html>

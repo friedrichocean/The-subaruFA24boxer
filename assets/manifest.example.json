@@ -1,0 +1,32 @@
+{
+  "hdri": "hdri/studio.hdr",
+  "environment": { "background": false, "exposure": 1.15 },
+
+  "textures": {
+    "cast": {
+      "map": "textures/alu_cast.jpg",
+      "roughnessMap": "textures/alu_cast_rough.jpg",
+      "repeat": [2, 2]
+    },
+    "steel": {
+      "map": "textures/steel_brushed.jpg",
+      "normalMap": "textures/steel_normal.jpg",
+      "normalScale": 0.6
+    },
+    "pistonTop": { "map": "textures/piston_top.jpg" }
+  },
+
+  "models": {
+    "crank": { "url": "models/crank.glb", "fit": true },
+    "coverR": { "url": "models/cover_R.glb", "fit": true },
+    "coverL": { "url": "models/cover_L.glb", "fit": true, "rotation": [0, 3.14159, 0] },
+    "timing": { "url": "models/timing.glb", "scale": 1.0, "position": [16.5, 0, 0] }
+  },
+
+  "audio": {
+    "engineIdle": { "url": "audio/engine_idle_loop.wav", "refRpm": 900, "gain": 1 },
+    "engineLoad": { "url": "audio/engine_load_loop.wav", "refRpm": 900, "gain": 1 },
+    "ignition": { "url": "audio/ignition.wav", "gain": 0.9 },
+    "blowup": { "url": "audio/blowup.wav", "gain": 1.2 }
+  }
+}
